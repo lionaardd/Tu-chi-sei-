@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d0c0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Tu chi sei?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0c0b;--paper:#e9e2d0;--ink:#e9e2d0;--dim:#8f877a;--line:#3a352f;--red:#c8372d;--flesh:#d9b8a0;--ok:#7fae6a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:16px}
+body{display:flex;justify-content:center;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.wrap{width:100%;max-width:460px;min-height:100%;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
+.scr{display:none;flex-direction:column;gap:18px;flex:1}
+.scr.on{display:flex}
+h1{font-family:'Special Elite',serif;font-weight:400;font-size:52px;line-height:.95;letter-spacing:1px;margin-top:6vh}
+h1 span{display:block;color:var(--red)}
+.glitch{animation:gl 7s infinite steps(1)}
+@keyframes gl{0%,93%,100%{transform:none;text-shadow:none}94%{transform:translateX(2px) skewX(-6deg);text-shadow:-2px 0 var(--red)}96%{transform:translateX(-1px);text-shadow:2px 0 #4cc}}
+.sub{color:var(--dim);font-size:14px;line-height:1.5}
+label{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:2px}
+input{width:100%;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;font-size:20px;padding:14px;outline:none}
+input:focus{border-color:var(--flesh)}
+.code-in{text-transform:uppercase;letter-spacing:8px;text-align:center;font-size:26px}
+.btn{appearance:none;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-weight:600;font-size:17px;padding:16px;border-radius:6px;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.err{color:var(--red);font-size:14px;min-height:20px}
+.room{border:1px solid var(--line);border-radius:8px;padding:18px;text-align:center}
+.room b{display:block;font-family:'Special Elite',serif;font-weight:400;font-size:56px;letter-spacing:10px;margin:4px 0 8px}
+.players{list-style:none;display:flex;flex-direction:column;gap:8px}
+.players li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;animation:in .4s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.players .nm{flex:1;font-size:17px}
+.tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--bg);background:var(--flesh);border-radius:4px;padding:2px 6px}
+.tag.me{background:transparent;color:var(--dim);border:1px solid var(--line)}
+.face{width:40px;height:40px;flex:none}
+.status{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.dot.ok{background:var(--ok)}
+.spacer{flex:1}
+.foot{font-size:11px;color:var(--dim);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="scr on" id="sHome">
+ <h1 class="glitch">Tu<span>chi sei?</span></h1>
+ <p class="sub">Qualcuno di voi non è chi dice di essere. Impara come scrivete, e ogni round vi imita meglio.</p>
+ <div><label for="iName">Il tuo nome</label><input id="iName" maxlength="14" autocomplete="off" placeholder="come ti chiamano"></div>
+ <button class="btn" id="bCreate">Crea stanza</button>
+ <div class="or">oppure entra</div>
+ <div class="row"><input id="iCode" class="code-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODICE"><button class="btn ghost" id="bJoin" style="flex:.7">Entra</button></div>
+ <p class="err" id="eHome"></p>
+ <div class="spacer"></div>
+ <p class="foot">v0.1 · M0 lobby</p>
+</section>
+
+<section class="scr" id="sLobby">
+ <div class="room"><label>Codice stanza</label><b id="lCode">----</b><button class="btn ghost" id="bShare">Condividi link</button></div>
+ <div class="status"><span class="dot" id="lDot"></span><span id="lNet">mi collego…</span></div>
+ <label>Giocatori</label>
+ <ul class="players" id="lPlayers"></ul>
+ <p class="sub" id="lHint"></p>
+ <div class="spacer"></div>
+ <button class="btn" id="bStart" disabled>Inizia</button>
+ <button class="btn ghost" id="bLeave">Esci</button>
+</section>
+
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const PID=(()=>{let p=LS.get('tcs-pid','');if(!p){p=Math.random().toString(36).slice(2,10);LS.set('tcs-pid',p)}return p})();
+const MIN_PLAYERS=3,MAX_PLAYERS=8;
+
+/* ---------- relay MQTT (stesso schema di PALLE!) ---------- */
+const BROKERS=(()=>{try{const q=new URLSearchParams(location.search).getAll('broker');if(q.length)return q}catch(e){}return['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']})();
+function loadMQTT(){const src=['https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js'];
+ return new Promise(res=>{if(window.mqtt)return res(true);let i=0;const nx=()=>{if(i>=src.length)return res(false);const s=document.createElement('script');s.src=src[i++];s.onload=()=>res(!!window.mqtt);s.onerror=nx;document.head.appendChild(s)};nx()})}
+// Ogni client pubblica il proprio stato (presence) come messaggio retained su <stanza>/<id>
+// e ascolta <stanza>/+ . L'host pubblicherà lo stato di gioco nella sua presence (M2).
+function makeRelay(code){
+ const T='tuchisei/v1/'+code+'/',me=PID+'-'+Math.random().toString(36).slice(2,6);
+ let mine={},all={},hs=[],dead=false,ts=0;const cl=[],up=[];
+ const snap=()=>{const out=[];for(const id in all)if(all[id].p.pid!==PID)out.push({id,p:all[id].p,ts:all[id].ts});out.push({id:me,p:mine,ts,isMe:true});return out};
+ let fT=0;const fire=()=>{clearTimeout(fT);fT=setTimeout(()=>{const s=snap();for(const h of hs.slice())try{h(s)}catch(e){console.error(e)}},0)};
+ const pub=c=>{if(c.connected)try{c.publish(T+me,JSON.stringify({ts,p:mine}),{retain:true,qos:1})}catch(e){}};
+ BROKERS.forEach((url,i)=>{let c;try{c=mqtt.connect(url,{clientId:'tcs_'+me+'_'+i,clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:9000,will:{topic:T+me,payload:'',retain:true,qos:1}})}catch(e){return}
+  cl.push(c);
+  c.on('connect',()=>{up[i]=true;c.subscribe(T+'+',{qos:1});pub(c);fire()});
+  c.on('close',()=>{if(up[i]){up[i]=false;fire()}});c.on('error',()=>{});
+  c.on('message',(topic,buf)=>{const id=topic.slice(T.length);if(!id||id===me)return;const s=buf.toString();
+   if(!s){if(all[id]){delete all[id];fire()}return}
+   if(s.length>16000)return;let m;try{m=JSON.parse(s)}catch(e){return}
+   if(!m||typeof m.p!=='object'||!m.p||typeof m.ts!=='number')return;
+   if(Date.now()-m.ts>3*3600e3)return;const o=all[id];if(o&&o.ts>=m.ts)return;all[id]={ts:m.ts,p:m.p};fire()})});
+ return{
+  set(patch){mine=Object.assign({},mine,patch);for(const k in patch)if(patch[k]===null)delete mine[k];ts=Math.max(Date.now(),ts+1);for(const c of cl)pub(c);fire()},
+  onPeers(h){hs.push(h);fire();return()=>{hs=hs.filter(x=>x!==h)}},
+  links:()=>up.filter(Boolean).length,total:BROKERS.length,
+  leave(){if(dead)return;dead=true;for(const c of cl)try{if(c.connected)c.publish(T+me,'',{retain:true,qos:1},()=>c.end(true));else c.end(true)}catch(e){}}
+ };
+}
+
+/* ---------- volto provvisorio (in M5 diventa il volto uncanny) ---------- */
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function faceSVG(seed){
+ const h=hash(seed),r=n=>((h>>>n)&255)/255;
+ const ex=10+r(0)*4,ey=17+r(8)*3,tilt=(r(16)-.5)*6,mw=6+r(24)*8,skin=`hsl(${20+r(4)*20},${25+r(12)*20}%,${62+r(20)*14}%)`;
+ return `<svg class="face" viewBox="0 0 40 40"><ellipse cx="20" cy="21" rx="14" ry="17" fill="${skin}"/><g transform="rotate(${tilt} 20 20)"><circle cx="${20-ex/1.4}" cy="${ey}" r="2.2" fill="#111"/><circle cx="${20+ex/1.4}" cy="${ey+r(2)*1.5}" r="2.2" fill="#111"/><path d="M${20-mw/2} 29 Q20 ${29+r(6)*3} ${20+mw/2} 29" stroke="#5a2a24" stroke-width="1.6" fill="none" stroke-linecap="round"/></g></svg>`;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- stato locale ---------- */
+const S={relay:null,code:null,host:false,peers:[],off:null,netT:0,joinT:0};
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+function myName(){const n=($('iName').value||'').trim().slice(0,14);return n}
+function newCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
+
+async function enter(code,host){
+ const name=myName();
+ if(!name){$('eHome').textContent='Scrivi prima il tuo nome';$('iName').focus();return}
+ if(!/^[A-Z0-9]{4}$/.test(code)){$('eHome').textContent='Il codice ha 4 caratteri';return}
+ LS.set('tcs-name',name);$('eHome').textContent='';
+ $('bCreate').disabled=$('bJoin').disabled=true;
+ const ok=await loadMQTT();
+ $('bCreate').disabled=$('bJoin').disabled=false;
+ if(!ok){$('eHome').textContent='Non riesco a caricare la connessione. Controlla internet.';return}
+ S.code=code;S.host=host;S.relay=makeRelay(code);
+ S.relay.set({pid:PID,name,host:host||null,joined:Date.now()});
+ S.off=S.relay.onPeers(p=>{S.peers=p;renderLobby()});
+ history.replaceState(null,'','?r='+code+location.hash);
+ $('lCode').textContent=code;show('sLobby');
+ S.netT=setInterval(renderNet,1000);renderNet();
+ if(!host){clearTimeout(S.joinT);S.joinT=setTimeout(()=>{if(!S.peers.some(x=>x.p.host)&&S.relay)$('lHint').textContent='Nessun host in questa stanza. Controlla il codice.'},8000)}
+}
+function leave(){
+ clearInterval(S.netT);clearTimeout(S.joinT);if(S.off)S.off();if(S.relay)S.relay.leave();
+ Object.assign(S,{relay:null,code:null,host:false,peers:[],off:null});
+ history.replaceState(null,'',location.pathname);show('sHome');
+}
+function players(){
+ // un giocatore per pid; l'host per primo, poi in ordine di ingresso
+ const by={};for(const x of S.peers){const p=x.p;if(!p||!p.pid||!p.name)continue;if(!by[p.pid]||by[p.pid].ts<x.ts)by[p.pid]=x}
+ return Object.values(by).sort((a,b)=>(b.p.host?1:0)-(a.p.host?1:0)||(a.p.joined||0)-(b.p.joined||0));
+}
+function renderLobby(){
+ const list=players();
+ $('lPlayers').innerHTML=list.map(x=>`<li>${faceSVG(x.p.pid)}<span class="nm">${esc(x.p.name)}</span>${x.p.host?'<span class="tag">host</span>':''}${x.isMe?'<span class="tag me">tu</span>':''}</li>`).join('');
+ const n=list.length,hostThere=list.some(x=>x.p.host);
+ if(hostThere)clearTimeout(S.joinT);
+ $('bStart').style.display=S.host?'':'none';
+ $('bStart').disabled=!(S.host&&n>=MIN_PLAYERS&&n<=MAX_PLAYERS);
+ $('lHint').textContent=!hostThere?'Aspetto l\u2019host…':S.host?(n<MIN_PLAYERS?`Servono almeno ${MIN_PLAYERS} giocatori (ora ${n}).`:n>MAX_PLAYERS?`Massimo ${MAX_PLAYERS} giocatori.`:'Pronti. Il gioco arriva in M2.'):'Aspetta che l\u2019host faccia partire la partita.';
+}
+function renderNet(){
+ if(!S.relay)return;const k=S.relay.links();
+ $('lDot').classList.toggle('ok',k>0);
+ $('lNet').textContent=k>0?`connesso (${k}/${S.relay.total} server)`:'server non raggiungibili, riprovo…';
+}
+
+/* ---------- UI ---------- */
+$('iName').value=LS.get('tcs-name','');
+$('iCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
+$('bCreate').onclick=()=>enter(newCode(),true);
+$('bJoin').onclick=()=>enter(($('iCode').value||'').trim().toUpperCase(),false);
+$('bLeave').onclick=leave;
+$('bStart').onclick=()=>{$('lHint').textContent='Il gioco arriva in M2.'};
+$('bShare').onclick=async()=>{
+ const url=location.origin+location.pathname+'?r='+S.code,text='Entra nella mia stanza di Tu chi sei?';
+ try{if(navigator.share){await navigator.share({title:'Tu chi sei?',text,url});return}}catch(e){return}
+ try{await navigator.clipboard.writeText(url);$('bShare').textContent='Link copiato';setTimeout(()=>$('bShare').textContent='Condividi link',1500)}catch(e){prompt('Copia il link',url)}
+};
+addEventListener('pagehide',()=>{if(S.relay)S.relay.leave()});
+(()=>{const r=new URLSearchParams(location.search).get('r');if(r){$('iCode').value=r.toUpperCase().slice(0,4);if(myName())$('bJoin').focus();else $('iName').focus()}})();
+</script>
+</body>
+</html>

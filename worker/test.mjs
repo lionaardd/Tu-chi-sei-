@@ -1,0 +1,54 @@
+// Test locale del Worker con un'AI finta: node test.mjs
+import worker, { clean, buildMessages } from './src/index.js';
+import assert from 'node:assert/strict';
+
+const env = (fn) => ({ ALLOWED_ORIGINS: 'https://lionaardd.github.io', AI: { run: fn } });
+const post = (body, origin = 'https://lionaardd.github.io') =>
+  new Request('https://x.workers.dev', { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const base = { name: 'Marco', question: 'Cosa faresti con 1 milione?', history: ['boh tipo dormire 3 giorni', 'mia nonna sicuro 😂'] };
+
+// pulizia output
+assert.equal(clean('Marco: "boh tipo una vespa rossa 😂"', 'Marco', 12), 'boh tipo una vespa rossa 😂');
+assert.equal(clean('Risposta di Marco: ciao', 'Marco', 12), 'ciao');
+assert.equal(clean('uno due tre quattro', 'X', 2), 'uno due');
+assert.equal(clean('\n\nprima riga\nseconda', 'X', 12), 'prima riga');
+
+// prompt
+const m = buildMessages({ ...base, profile: { style: 'niente maiuscole', samples: ['ciao raga'] }, maxWords: 8 });
+assert.match(m[0].content, /Mai più di 8 parole/);
+assert.match(m[1].content, /Profilo di Marco/);
+assert.match(m[1].content, /- "boh tipo dormire 3 giorni"/);
+
+// risposta AI ok
+let seen;
+let r = await worker.fetch(post(base), env(async (model, input) => { seen = { model, input }; return { response: 'Marco: comprerei tipo un divano gigante 😂' }; }));
+let j = await r.json();
+assert.equal(r.status, 200);
+assert.equal(j.text, 'comprerei tipo un divano gigante 😂');
+assert.equal(j.source, 'ai');
+assert.equal(seen.model, '@cf/google/gemma-4-26b-a4b-it');
+assert.equal(r.headers.get('Access-Control-Allow-Origin'), 'https://lionaardd.github.io');
+
+// formato stile OpenAI
+r = await worker.fetch(post(base), env(async () => ({ choices: [{ message: { content: 'boh' } }] })));
+assert.equal((await r.json()).text, 'boh');
+
+// errore AI (429 / quota) -> fallback
+r = await worker.fetch(post(base), env(async () => { throw new Error('4006: daily free allocation exceeded'); }));
+j = await r.json();
+assert.equal(j.text, null);
+assert.equal(j.source, 'fallback');
+
+// origine non autorizzata
+r = await worker.fetch(post(base, 'https://evil.example'), env(async () => ({ response: 'x' })));
+assert.equal(r.status, 403);
+
+// localhost ammesso
+r = await worker.fetch(post(base, 'http://localhost:8765'), env(async () => ({ response: 'ok' })));
+assert.equal(r.status, 200);
+
+// campi mancanti
+r = await worker.fetch(post({ name: 'x' }), env(async () => ({ response: 'x' })));
+assert.equal(r.status, 400);
+
+console.log('Worker: tutti i test passati');

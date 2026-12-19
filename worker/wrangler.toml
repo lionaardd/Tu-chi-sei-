@@ -1,0 +1,10 @@
+name = "tu-chi-sei-mimo"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+# Origini autorizzate a chiamare il Mimo (separate da virgola). localhost è sempre ammesso.
+ALLOWED_ORIGINS = "https://lionaardd.github.io"

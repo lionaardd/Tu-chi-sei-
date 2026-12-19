@@ -117,7 +117,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <div class="row"><input id="iCode" class="code-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODICE"><button class="btn ghost" id="bJoin" style="flex:.7">Entra</button></div>
  <p class="err" id="eHome"></p>
  <div class="spacer"></div>
- <p class="foot">v0.2 · M2 round</p>
+ <p class="foot">v0.3 · M3 Mimo</p>
 </section>
 
 <section class="scr" id="sLobby">
@@ -127,6 +127,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <ul class="players" id="lPlayers"></ul>
  <button class="btn ghost small" id="bBot">+ Aggiungi bot di prova</button>
  <p class="sub" id="lHint"></p>
+ <p class="status" id="lMimo" style="display:none"></p>
  <div class="spacer"></div>
  <button class="btn" id="bStart" disabled>Inizia</button>
  <button class="btn ghost" id="bLeave">Esci</button>
@@ -187,6 +188,9 @@ const PROMPTS=[
  ['Una regola che imporresti al mondo?',['vietato il lunedì','pisolino obbligatorio','niente vocali sopra i 30 secondi','pizza gratis il venerdì','tutti zitti al cinema']],
  ['Il film che hai visto troppe volte?',['shrek senza vergogna','ritorno al futuro','il re leone, piango ogni volta','harry potter, tutti','un film di natale a caso']],
 ];
+// Indirizzo del Worker del Mimo (cartella worker/). Vuoto = Mimo offline, il clone usa la banca di frasi.
+// ?mimo=<url> lo sostituisce per i test.
+const MIMO_URL=QS.get('mimo')||'';
 const BOT_NAMES=['Ugo','Pina','Gigi','Rita','Bruno','Tina','Lino'];
 
 /* ---------- relay MQTT (stesso schema di PALLE!) ---------- */
@@ -238,7 +242,7 @@ const actOf=r=>r<=2?'Risveglio':r<=5?'Studio':'Sostituzione';
 /* ---------- stato ---------- */
 const S={relay:null,code:null,host:false,peers:[],off:null,netT:0,joinT:0,bots:[],off2:null,
  view:'',myAns:{},myVote:{},clock:0,hostSeen:0};
-const H={g:null,secret:null,botAns:{},botVote:{},timers:[],deck:[],tick:0,dirty:false};
+const H={g:null,secret:null,botAns:{},botVote:{},timers:[],deck:[],tick:0,dirty:false,mem:{},ai:null,finishing:false};
 
 function show(id){document.querySelectorAll('.wrap>.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
 function myName(){return ($('iName').value||'').trim().slice(0,14)}
@@ -258,7 +262,7 @@ async function enter(code,host){
  S.relay.set({pid:PID,name,host:host||null,joined:Date.now()});
  S.off=S.relay.onPeers(p=>{S.peers=p;onPeers()});
  const q=new URLSearchParams(location.search);q.set('r',code);history.replaceState(null,'','?'+q.toString());
- $('lCode').textContent=code;show('sLobby');
+ $('lCode').textContent=code;show('sLobby');if(host)mimoCheck();
  S.netT=setInterval(()=>{renderNet();if(S.host)hostTick();tickUI()},250);renderNet();
  if(!host){clearTimeout(S.joinT);S.joinT=setTimeout(()=>{if(!hostPeer()&&S.relay)$('lHint').textContent='Nessun host in questa stanza. Controlla il codice.'},8000)}
 }
@@ -289,7 +293,7 @@ function renderLobby(){
  $('lPlayers').innerHTML=list.map(x=>`<li>${faceSVG(x.pid)}<span class="nm">${esc(x.name)}</span>${x.host?'<span class="tag">host</span>':''}${x.bot?'<span class="tag bot">bot</span>':''}${x.me?'<span class="tag me">tu</span>':''}${x.bot&&S.host?`<button class="x" data-rm="${x.pid}" aria-label="Togli bot">×</button>`:''}</li>`).join('');
  const n=list.length,hostThere=!!hostPeer();
  if(hostThere)clearTimeout(S.joinT);
- $('bStart').style.display=$('bBot').style.display=S.host?'':'none';
+ $('bStart').style.display=$('bBot').style.display=$('lMimo').style.display=S.host?'':'none';
  $('bBot').disabled=n>=MAX_PLAYERS;
  $('bStart').disabled=!(S.host&&n>=MIN_PLAYERS&&n<=MAX_PLAYERS);
  $('lHint').textContent=!hostThere?'Aspetto l\u2019host…':S.host?(n<MIN_PLAYERS?`Servono almeno ${MIN_PLAYERS} giocatori (ora ${n}). Puoi aggiungere bot di prova.`:'Pronti.'):'Aspetta che l\u2019host faccia partire la partita.';
@@ -307,7 +311,7 @@ $('bBot').onclick=()=>{
 };
 
 /* ---------- HOST: arbitro della partita ---------- */
-function hostReset(){H.timers.forEach(clearTimeout);Object.assign(H,{g:null,secret:null,botAns:{},botVote:{},timers:[],dirty:false})}
+function hostReset(){H.timers.forEach(clearTimeout);Object.assign(H,{g:null,secret:null,botAns:{},botVote:{},timers:[],dirty:false,mem:{},ai:null,finishing:false})}
 function hpub(){H.dirty=false;S.relay.set({g:JSON.parse(JSON.stringify(H.g))})}
 function later(ms,fn){H.timers.push(setTimeout(fn,ms))}
 function nextPrompt(){if(!H.deck.length)H.deck=shuffle(PROMPTS.map((_,i)=>i));return H.deck.pop()}
@@ -315,6 +319,31 @@ function present(){ // giocatori della partita ancora collegati (i bot ci sono s
  const on=new Set(humans().map(x=>x.p.pid));return H.g.players.filter(p=>p.bot||on.has(p.pid));
 }
 function peerOf(pid){return humans().find(x=>x.p.pid===pid)}
+/* ---------- il Mimo: più round passano, più contesto riceve ---------- */
+function mimoContext(round,pid){
+ const h=(H.mem[pid]||[]).slice(-8);
+ if(round<=2)return{history:[],temperature:1.2};          // Risveglio: sa solo il nome
+ if(round===3)return{history:h.slice(-1),temperature:1.0}; // Studio: prime tracce
+ if(round<=5)return{history:h.slice(-3),temperature:0.9};
+ return{history:h,temperature:0.8};                        // Sostituzione: tutto
+}
+function mimoAsk(round,pid,name,question){
+ const ai={round,pid,text:null,done:false,src:'bank'};H.ai=ai;
+ if(!MIMO_URL){ai.done=true;return ai}
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+ fetch(MIMO_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
+  body:JSON.stringify({name,question,maxWords:MAX_WORDS,...mimoContext(round,pid)})})
+  .then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.text==='string'&&j.text.trim()){ai.text=j.text;ai.src='ai'}})
+  .catch(()=>{}).finally(()=>{clearTimeout(to);ai.done=true;H.dirty=true});
+ return ai;
+}
+function mimoCheck(){
+ const el=$('lMimo');if(!el)return;
+ if(!MIMO_URL){el.textContent='Mimo: offline (frasi di riserva)';return}
+ el.textContent='Mimo: controllo…';
+ fetch(MIMO_URL,{method:'GET'}).then(r=>r.ok?r.json():null).then(j=>{el.textContent=j&&j.ok?'Mimo: sveglio':'Mimo: non risponde (frasi di riserva)'}).catch(()=>{el.textContent='Mimo: non raggiungibile (frasi di riserva)'});
+}
+function bankLine(g,used){return norm(pick(PROMPTS[g.pi][1].filter(t=>!used.has(norm(t))))||'boh')}
 function startGame(){
  const list=lobbyList();if(list.length<MIN_PLAYERS)return;
  hostReset();
@@ -326,6 +355,10 @@ function startGame(){
 function startAnswer(){
  const g=H.g;g.round++;g.pi=nextPrompt();g.prompt=PROMPTS[g.pi][0];g.phase='answer';g.ends=Date.now()+T_ANSWER;
  g.done=[];g.cards=[];g.target=null;g.pair=null;g.voted=[];g.res=null;H.secret=null;H.botAns={};H.botVote={};
+ // bersaglio scelto subito, così il Mimo lavora mentre voi scrivete
+ const pres=new Set(present().map(p=>p.pid)),order=g.players.map(p=>p.pid);H.tgt=null;
+ for(let k=0;k<order.length;k++){const c=order[(g.turn+k)%order.length];if(pres.has(c)){H.tgt=c;g.turn=(g.turn+k+1)%order.length;break}}
+ H.ai=H.tgt?mimoAsk(g.round,H.tgt,g.players.find(p=>p.pid===H.tgt).name,g.prompt):null;
  const bank=shuffle(PROMPTS[g.pi][1]);
  g.players.filter(p=>p.bot).forEach((b,i)=>later(rnd(3000,14000)*SPEED,()=>{if(H.g&&H.g.phase==='answer'&&H.g.round===g.round){H.botAns[b.pid]=bank[i%bank.length];H.dirty=true}}));
  hpub();
@@ -343,12 +376,17 @@ function finishAnswer(){
  for(const p of present()){const a=answerOf(p);if(a)ans[p.pid]=norm(a)}
  const ids=Object.keys(ans).filter(k=>ans[k]);
  if(!ids.length){g.res={skip:true};g.phase='result';g.ends=Date.now()+4000;return hpub()}
- // bersaglio: a rotazione tra chi ha risposto
- const order=g.players.map(p=>p.pid);let target=null;
- for(let k=0;k<order.length;k++){const c=order[(g.turn+k)%order.length];if(ans[c]){target=c;g.turn=(g.turn+k+1)%order.length;break}}
- // M2: il clone pesca una frase dalla banca (in M3 qui arriva il Mimo AI)
+ // il Mimo ha ancora un attimo per rispondere (max 4 s dopo la fine del tempo)
+ const ai=H.ai;
+ if(ai&&!ai.done&&ans[ai.pid]){if(!H.finishing){H.finishing=Date.now()}if(Date.now()-H.finishing<4000)return;}
+ H.finishing=false;
+ for(const pid in ans)(H.mem[pid]=H.mem[pid]||[]).push(ans[pid]);
  const used=new Set(Object.values(ans));
- const clone=norm(pick(PROMPTS[g.pi][1].filter(t=>!used.has(norm(t))))||'boh');
+ let target,clone,src='bank';
+ if(ai&&ans[ai.pid]){target=ai.pid;if(ai.text&&!used.has(norm(ai.text))){clone=norm(ai.text);src='ai'}}
+ else target=ids[Math.floor(Math.random()*ids.length)]; // il bersaglio non ha risposto: ne scelgo un altro
+ if(!clone)clone=bankLine(g,used);
+ H.src=src;
  let n=0;const id=()=>'c'+(++n)+Math.random().toString(36).slice(2,5);
  const cards=ids.map(pid=>({id:id(),pid,text:ans[pid]}));
  const real=cards.find(c=>c.pid===target);const fake={id:id(),pid:target,text:clone};
@@ -370,8 +408,8 @@ function finishVote(){
  if(real>fake){fd=-10;delta[g.target]=(delta[g.target]||0)+150}else if(fake>real)fd=15;else fd=5;
  for(const k in delta)g.scores[k]=(g.scores[k]||0)+delta[k];
  g.forma=Math.max(0,Math.min(100,g.forma+fd));
- g.res={real:H.secret.real,clone:H.secret.clone,votes,delta,fd,fooled:fake>real,caught:real>fake};
- g.hist.push({r:g.round,target:g.target,fooled:fake>real});
+ g.res={real:H.secret.real,clone:H.secret.clone,votes,delta,fd,fooled:fake>real,caught:real>fake,src:H.src};
+ g.hist.push({r:g.round,target:g.target,fooled:fake>real,src:H.src});
  g.phase='result';g.ends=Date.now()+T_RESULT;
  hpub();
 }
@@ -457,7 +495,7 @@ function vResult(g,st,fresh){
  const d=Object.keys(r.delta).map(k=>`<div><span>${esc(nameOf(k))}</span><b>+${r.delta[k]}</b></div>`).join('');
  const myV=r.votes[PID],mine=PID===g.target?'':myV===r.real?'Hai indovinato.':myV?'Ci sei cascato.':'Non hai votato.';
  st.innerHTML=`<p class="big">${head}</p><div class="pair">${box(r.real,true)}${box(r.clone,false)}</div>
- <p class="sub">${mine} Forma del Mimo ${r.fd>0?'+':''}${r.fd}%.</p>${d?`<div class="deltas">${d}</div>`:''}`;
+ <p class="sub">${mine} Forma del Mimo ${r.fd>0?'+':''}${r.fd}%.${r.src==='bank'?' Il Mimo era distratto: ha improvvisato.':''}</p>${d?`<div class="deltas">${d}</div>`:''}`;
 }
 function vEnd(g,st,fresh){
  if(!fresh)return;const win=g.forma>=100;

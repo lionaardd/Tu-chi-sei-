@@ -4,7 +4,7 @@ Party game da browser per 3-8 amici. Un'AI, il Mimo, impara durante la partita c
 
 **Gioca:** https://lionaardd.github.io/Tu-chi-sei-/
 
-Stato: **M2**, partita completa di 8 round con un clone "stupido" che pesca frasi da una banca (il Mimo AI arriva in M3).
+Stato: **M3**, partita completa di 8 round con il Mimo AI. Più la partita va avanti, più risposte del bersaglio riceve il Mimo (Risveglio: solo il nome; Studio: le ultime 1-3 risposte; Sostituzione: tutte). Se il Worker non risponde, il clone pesca da una banca di frasi.
 
 ## Provare da soli
 
@@ -23,6 +23,17 @@ Stato: **M2**, partita completa di 8 round con un clone "stupido" che pesca fras
 Settings → Pages → Build and deployment → **Deploy from a branch**, branch `main`, cartella `/ (root)` → Save.
 
 ## Pubblicare il Mimo (Cloudflare)
+
+### Automatico da GitHub (anche da telefono)
+
+1. Cloudflare → My Profile → **API Tokens** → Create Token → template **Edit Cloudflare Workers**. Nei permessi aggiungi anche *Account → Workers AI → Edit*. Crea e copia il token.
+2. Cloudflare → Workers & Pages: copia l'**Account ID** (colonna a destra). Se è la prima volta, scegli anche il sottodominio `workers.dev`.
+3. GitHub → repo → Settings → Secrets and variables → Actions → New repository secret: `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
+4. GitHub → Actions → *Deploy Mimo* → Run workflow. Nel riepilogo trovi l'indirizzo del Mimo, da mettere in `MIMO_URL` dentro `index.html`.
+
+Ogni modifica a `worker/` viene poi pubblicata da sola.
+
+### Manuale dal PC
 
 ```bash
 cd worker

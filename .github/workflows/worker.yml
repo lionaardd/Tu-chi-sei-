@@ -28,7 +28,12 @@ jobs:
             echo "::error::Mancano i secrets CLOUDFLARE_API_TOKEN e/o CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)"
             exit 1
           fi
+          set -o pipefail
           npx wrangler deploy 2>&1 | tee deploy.log
           URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$URL" ]; then
+            echo "::error::Deploy senza indirizzo workers.dev. Registra il sottodominio in Cloudflare > Workers & Pages."
+            exit 1
+          fi
           echo "MIMO_URL=$URL"
           echo "### Mimo online: $URL" >> "$GITHUB_STEP_SUMMARY"

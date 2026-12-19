@@ -818,8 +818,8 @@ function mimoContext(round,pid){
  if(round<=5)return{history:h.slice(-3),temperature:0.8,...st};
  return{history:h,temperature:0.7,...st};                       // Sostituzione: tutto
 }
-// richiesta finale (con il tono del gruppo): Sea-Lion, più naturale in chat; richiesta d'anticipo: Gemma 4, più economico
-const MIMO_FINAL='@cf/aisingapore/gemma-sea-lion-v4-27b-it',MIMO_EARLY='@cf/google/gemma-4-26b-a4b-it';
+// richiesta finale (legge le risposte del round): Llama 3.3 70B; richiesta d'anticipo di riserva: Sea-Lion
+const MIMO_FINAL='@cf/meta/llama-3.3-70b-instruct-fp8-fast',MIMO_EARLY='@cf/aisingapore/gemma-sea-lion-v4-27b-it';
 function mimoAsk(round,pid,name,question,others){
  const ai={round,pid,text:null,done:false,src:'bank'};
  if(!MIMO_URL){ai.done=true;return ai}

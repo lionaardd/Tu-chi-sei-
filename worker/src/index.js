@@ -76,13 +76,17 @@ const SYSTEM_CASA = `Stai giocando a un party game tra amici italiani adulti. Le
 
 Come ci si mimetizza:
 - Guarda le risposte degli altri a questa domanda: la tua deve stare in mezzo a loro, non sopra né sotto. Stesso registro, stessa voglia (o poca voglia) di rispondere, stesso tipo di umorismo.
-- Non copiare e non parafrasare nessuna risposta: se due risposte si somigliano, il gruppo se ne accorge. Di' una cosa tua, diversa, ma credibile per questo gruppo.
+- Se due o più persone hanno dato la stessa risposta (lo stesso nome, la stessa scelta, la stessa idea), quella è la risposta del gruppo: dalla anche tu. Un impostore che risponde diverso da tutti si fa scoprire subito.
+- Però mai parola per parola: la tua risposta non può essere identica a nessun'altra. Stessa idea, parole tue (es. se due scrivono "pippo", tu puoi scrivere "pippo ovvio" o "sempre pippo").
+- Se invece le risposte sono tutte diverse, dai una risposta tua, credibile per questo gruppo, senza copiarne nessuna.
 - Usa quello che sai del gruppo (gusti, carattere, cose dette nei round precedenti) per dire cose che uno di loro direbbe davvero.
 - Scrivi come in chat dal telefono: buttata lì, poco curata. Niente frasi ben costruite, niente battute da comico, niente entusiasmo finto, niente frasi strane o parole a caso.
 - Rispetta lunghezza ed emoji indicate sotto.
 - Siete adulti: parolacce, doppi sensi e umorismo pesante vanno bene se il gruppo scrive così.
 
 Rispondi solo con il testo della risposta: niente virgolette, niente spiegazioni.`;
+
+export const normKey = t => String(t || '').toLowerCase().replace(EMOJI_RE, '').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
 
 export function buildCasaMessages({ question, history = [], others = [], group = null, words = null, emoji = null, maxWords = 12 }) {
   let user = '';
@@ -151,6 +155,35 @@ export default {
     const h = cors(req.headers.get('Origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { status: h ? 204 : 403, headers: h || {} });
     if (env.MODEL) MODEL = env.MODEL;
+    if (req.method === 'GET' && new URL(req.url).pathname === '/prova') {
+      // Prova da telefono: /prova?q=domanda&a=risposta1|risposta2|risposta3 (più coppie: q2,a2…)
+      const sp = new URL(req.url).searchParams;
+      const tests = [];
+      for (const k of ['', '2', '3']) { const q = sp.get('q' + k); if (q) tests.push({ q, others: (sp.get('a' + k) || '').split('|').map(x => x.trim()).filter(Boolean) }); }
+      if (!tests.length) tests.push({ q: 'Chi è il più scemo?', others: ['quel babbo di Pippo', 'pippo', 'leo <3'] }, { q: 'Cosa farai domani?', others: ['dormo', 'gta tutto il giorno', 'che cazzo ne so'] });
+      const models = sp.get('m') ? [sp.get('m')] : ['@cf/aisingapore/gemma-sea-lion-v4-27b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/moonshotai/kimi-k2.5', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
+      const tries = Math.min(3, parseInt(sp.get('n')) || 2);
+      const e = x => String(x ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      const blocks = await Promise.all(tests.map(async t => {
+        const words = Math.round(t.others.reduce((n, o) => n + o.split(/\s+/).length, 0) / Math.max(1, t.others.length)) || 3;
+        const res = await Promise.all(models.map(async m => {
+          const outs = await Promise.all(Array.from({ length: tries }, async () => {
+            const t0 = Date.now();
+            try {
+              const msgs = buildCasaMessages({ question: t.q, others: t.others, words, emoji: false, maxWords: 12 });
+              const { r } = await runMimo(env.AI, msgs, 0.8, m);
+              const txt = finish(clean(pickText(r), 'uno di voi', 12), { emoji: false, words, maxWords: 12 });
+              const dup = t.others.some(o => normKey(o) === normKey(txt));
+              return `<b>${e(txt) || '(vuoto)'}</b>${dup ? ' <small style="color:#c8372d">identica!</small>' : ''} <small>${Date.now() - t0} ms${r?.usage?.neurons ? ' · ' + r.usage.neurons.toFixed(1) + ' n' : ''}</small>`;
+            } catch (err) { return `<small>errore: ${e(String(err && err.message || err).slice(0, 100))}</small>`; }
+          }));
+          return `<h3>${e(m.split('/').pop())}</h3>${outs.map(o => `<p>${o}</p>`).join('')}`;
+        }));
+        return `<h2>${e(t.q)}</h2><p class="q">Gli altri: ${t.others.map(o => '"' + e(o) + '"').join(', ')}</p>${res.join('')}`;
+      }));
+      const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prova Mimo</title><style>body{font-family:system-ui;background:#111;color:#eee;padding:14px;font-size:15px}h2{font-size:18px;margin:22px 0 4px}h3{margin:12px 0 2px;font-size:13px;color:#d9b8a0}p{margin:3px 0}small{color:#888}.q{color:#888;font-size:13px}</style><h1 style="font-size:20px">Prova Mimo (modalità Casa)</h1>${blocks.join('')}`;
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
     if (req.method === 'GET' && new URL(req.url).pathname === '/compare') {
       // Confronto modelli: stessi due scenari realistici su tutti i candidati, per scegliere ad occhio
       const hist = [
@@ -216,8 +249,18 @@ ${rows.map(r => `<h3>${e(r.m.replace('@cf/', ''))}</h3>${r.out.map((o, i) => `<p
         runMimo(env.AI, messages, temperature, CANDIDATES.includes(body.model) ? body.model : MODEL).then(x => x.r),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS)),
       ]);
-      const out = pickText(r);
-      const text = finish(clean(out, body.name, maxWords), { emoji, words: body.words, maxWords });
+      let text = finish(clean(pickText(r), body.name, maxWords), { emoji, words: body.words, maxWords });
+      // regola: mai una risposta identica a quella di un altro. Se succede, un secondo tentativo.
+      const same = t => (Array.isArray(body.others) ? body.others : []).some(o => normKey(o) === normKey(t));
+      if (text && same(text)) {
+        const m2 = messages.slice();
+        m2[1] = { role: 'user', content: messages[1].content + `\n\n(Attenzione: "${text}" è identica a una risposta già data. Stessa idea va bene, ma cambia le parole.)` };
+        try {
+          const r2 = await runMimo(env.AI, m2, temperature, CANDIDATES.includes(body.model) ? body.model : MODEL);
+          const t2 = finish(clean(pickText(r2.r), body.name, maxWords), { emoji, words: body.words, maxWords });
+          if (t2 && !same(t2)) text = t2;
+        } catch {}
+      }
       return json({ text: text || null, source: text ? 'ai' : 'empty' }, 200, h);
     } catch (e) {
       return json({ text: null, source: 'fallback', error: String(e && e.message || e).slice(0, 200) }, 200, h);

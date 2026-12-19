@@ -79,4 +79,9 @@ assert.match(mc[1].content, /QUESTA domanda/); assert.match(mc[1].content, /Gust
 seen = null;
 r = await worker.fetch(post({ mode: 'casa', question: 'Q?', others: ['boh'] }), env(async (mm, input) => { seen = input; return { response: 'boh dipende' }; }));
 assert.equal((await r.json()).text, 'boh dipende'); assert.match(seen.messages[0].content, /impostore/);
+// risposta identica a un'altra -> secondo tentativo
+let k = 0;
+r = await worker.fetch(post({ mode: 'casa', question: 'Chi è il più scemo?', others: ['pippo', 'Pippo!', 'leo'] }), env(async () => ({ response: ++k === 1 ? 'pippo' : 'sempre pippo' })));
+assert.equal((await r.json()).text, 'sempre pippo');
+assert.match(buildCasaMessages({ question: 'q' })[0].content, /dalla anche tu/);
 console.log('Worker: tutti i test passati');

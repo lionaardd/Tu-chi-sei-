@@ -155,6 +155,16 @@ input:focus,textarea:focus{border-color:var(--flesh)}
 .opts button.on{border-color:var(--flesh);box-shadow:0 0 0 1px var(--flesh) inset}
 .edprev .bust{height:230px}
 .ctr{text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:20px;font:inherit;font-size:16px;padding:9px 14px;cursor:pointer}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ab button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;font:inherit;font-size:15px;padding:11px 6px;cursor:pointer}
+.ab button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#cMe .bust{height:140px}
+.vhint{font-size:13px;color:var(--dim);text-align:center;margin-top:-6px}
+.pk .cta{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);border-top:1px dashed var(--line);padding-top:8px;width:100%}
+.pk.sel .cta{color:var(--ink)}
 .face.mimo-won{filter:hue-rotate(190deg) contrast(1.7) saturate(1.4);animation:jit .25s steps(2) infinite}
 </style>
 </head>
@@ -167,14 +177,14 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <h1 class="glitch" style="margin-top:2vh">Tu<span>chi sei?</span></h1>
  <p class="sub">Qualcuno di voi non è chi dice di essere. Impara come scrivete, e ogni round vi imita meglio.</p>
  <div class="spot homeb" id="hB"></div>
- <button class="btn ghost small" id="bEdit">Modifica il tuo personaggio</button>
+ <div class="row"><button class="btn ghost small" id="bEdit">Personaggio</button><button class="btn ghost small" id="bCal">Fatti studiare</button></div>
  <div><label for="iName">Il tuo nome</label><input id="iName" maxlength="14" autocomplete="off" placeholder="come ti chiamano"></div>
  <button class="btn" id="bCreate">Crea stanza</button>
  <div class="or">oppure entra</div>
  <div class="row"><input id="iCode" class="code-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODICE"><button class="btn ghost" id="bJoin" style="flex:.7">Entra</button></div>
  <p class="err" id="eHome"></p>
  <div class="spacer"></div>
- <p class="foot">v0.4 · personaggi e audio</p>
+ <p class="foot">v0.5 · calibrazione e 240 domande</p>
 </section>
 
 <section class="scr" id="sEdit">
@@ -184,6 +194,17 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <div class="opts" id="eOpts"></div>
  <div class="spacer"></div>
  <div class="row"><button class="btn ghost" id="eRnd">Casuale</button><button class="btn" id="eOk">Fatto</button></div>
+</section>
+
+<section class="scr" id="sCal">
+ <div class="bar"><i id="cBar" style="width:0"></i></div>
+ <p class="lbl" id="cStep"></p>
+ <div class="spot" style="max-height:150px"><div id="cMe"></div></div>
+ <p class="prompt" id="cQ"></p>
+ <p class="sub" id="cHint"></p>
+ <div id="cBody" style="display:flex;flex-direction:column;gap:10px"></div>
+ <div class="spacer"></div>
+ <div class="row"><button class="btn ghost" id="cSkip">Salta</button><button class="btn" id="cNext">Avanti</button></div>
 </section>
 
 <section class="scr" id="sLobby">
@@ -257,6 +278,233 @@ const PROMPTS=[
 // Indirizzo del Worker del Mimo (cartella worker/). Vuoto = Mimo offline, il clone usa la banca di frasi.
 // ?mimo=<url> lo sostituisce per i test.
 const MIMO_URL=QS.get('mimo')||'https://tu-chi-sei-mimo.nardog.workers.dev';
+// Mazzo principale: domande senza risposte di riserva specifiche (bot e fallback usano GENERIC)
+const PROMPTS2=[
+// confessioni
+'La bugia che dici più spesso',
+'La cosa più stupida per cui hai pianto',
+'Cosa hai cercato su Google che non diresti mai ad alta voce?',
+'La figuraccia che ancora ti tiene sveglio la notte',
+'Il messaggio che avresti voluto non mandare mai',
+'Una cosa che fai di nascosto da quando eri piccolo',
+'La scusa più assurda che hai usato per non andare al lavoro o a scuola',
+'Cosa hai rubato da piccolo?',
+'Il tuo guilty pleasure più imbarazzante',
+'Quale app nasconderesti se qualcuno ti prendesse il telefono?',
+'Una cosa che fingi di sapere fare',
+'La cosa più cara che hai rotto',
+'Il cibo che mangi quando nessuno ti vede',
+'La cosa più strana che hai fatto da ubriaco',
+'Quante volte hai rimandato la sveglia stamattina, e perché?',
+'Un segreto che tua madre non deve sapere',
+'La bugia che hai raccontato su di te al primo appuntamento',
+'Quale film fingi di aver visto?',
+'La cosa più cringe che hai postato sui social',
+'Cosa c\u2019è davvero sotto il tuo letto?',
+'L\u2019ultima cosa che hai buttato nel cestino e poi ripreso',
+'La tua password ha a che fare con…',
+'Cosa canti quando sei solo in macchina?',
+'La lite più stupida che hai fatto',
+'Il complimento più strano che ti hanno fatto',
+'La cosa più patetica che hai fatto per farti notare da qualcuno',
+'Un tuo difetto che spacci per pregio',
+'Cosa ti fa sentire subito vecchio?',
+'La spesa più inutile dell\u2019ultimo anno',
+'Cosa fai appena entri in casa?',
+// piccanti / flirt
+'Il posto più strano dove hai baciato qualcuno',
+'La frase di rimorchio peggiore che hai sentito (o usato)',
+'Cosa guardi per primo in una persona?',
+'Il tuo red flag che nessuno nota',
+'Un red flag che ti fa scappare subito',
+'Il peggior primo appuntamento della tua vita in una frase',
+'Cosa scriveresti nella bio di un\u2019app di incontri, sinceramente?',
+'L\u2019emoji che usi quando ci stai provando',
+'Cosa ti fa perdere interesse in un secondo?',
+'Chi del gruppo ha il passato sentimentale più disastroso?',
+'Il tuo tipo ideale, ma descritto come un annuncio immobiliare',
+'Hai mai stalkerato l\u2019ex di qualcuno? Com\u2019è andata?',
+'Cosa diresti al tuo ex se lo incontrassi adesso?',
+'La cosa più romantica che hai fatto, anche se è andata male',
+'Il messaggio più imbarazzante mandato alla persona sbagliata',
+'Cosa ti rende irresistibile, secondo te?',
+'Quanto tempo aspetti prima di rispondere a un messaggio di chi ti piace?',
+'Una cosa che non faresti mai per amore',
+'Il soprannome più cringe che ti hanno dato in coppia',
+'Cosa pensi davvero dei vocali da chi ti piace?',
+'Cosa ti eccita stranamente? (sii vago)',
+'Il peggior regalo di San Valentino',
+'Cosa ordini al primo appuntamento per fare colpo?',
+'Se dovessi sedurre qualcuno solo con il cibo, cosa cucineresti?',
+'La tua mossa segreta per rimorchiare',
+// ipotetici assurdi
+'Ti svegli nel corpo del tuo capo: prima cosa che fai?',
+'Hai 24 ore di invisibilità: cosa combini?',
+'Puoi eliminare un suono dal mondo: quale?',
+'Devi mangiare la stessa cosa per un anno: cosa scegli?',
+'Una legge stupida che faresti se diventassi presidente',
+'Il tuo funerale: che canzone parte?',
+'Cosa c\u2019è scritto sulla tua lapide?',
+'Ti danno 1000 euro per leccare qualcosa: cosa NON leccheresti mai?',
+'Se il tuo frigo potesse parlare, cosa direbbe di te?',
+'Diventi un fantasma: chi vai a tormentare?',
+'Puoi fare una sola domanda a Dio: quale?',
+'Puoi parlare con un solo animale: quale e cosa gli chiedi?',
+'Hai un tasto per saltare una sola parte della vita: quale salti?',
+'Sei in prigione: per cosa?',
+'Ti trasformi in un mobile: quale e perché?',
+'Il nome del tuo reality show',
+'Ti scrivono la biografia: titolo?',
+'Il tuo superpotere è legato alle ascelle: cosa fa?',
+'Ti clonano: cosa fa il tuo clone mentre dormi?',
+'Puoi cancellare un\u2019invenzione dall\u2019esistenza: quale?',
+'Vinci al gratta e vinci: chi è la prima persona che chiami?',
+'Ti perdi in un bosco con un solo oggetto della tua camera: quale?',
+'Puoi rivivere un giorno della tua vita: quale?',
+'Entri in un horror: come muori?',
+'Sei un cattivo dei cartoni: qual è il tuo piano malvagio?',
+'Ti regalano un drago: come lo chiami e cosa ci fai?',
+'Puoi scambiare vita con qualcuno del gruppo per un giorno: chi?',
+'Hai un sosia: cosa fa di diverso da te?',
+'Il tuo personaggio nei videogiochi ha una mossa speciale: quale?',
+'Torni indietro nel tempo di un giorno: cosa cambi?',
+'Ti offrono di vivere su Marte: condizione per accettare?',
+'Ti cresce una coda: come la usi?',
+'Devi rinunciare per sempre a pizza o a internet: cosa molli?',
+'Diventi famoso per un video virale: cosa succede nel video?',
+'Gestisci un ristorante orribile: piatto forte?',
+'Fondi una religione: primo comandamento?',
+// opinioni impopolari
+'Un\u2019opinione impopolare che difendi a morte',
+'Cosa è sopravvalutato e nessuno ha il coraggio di dirlo?',
+'La moda che dovrebbe sparire subito',
+'La parola italiana più brutta',
+'Il cibo che tutti amano e tu odi',
+'Il lavoro più inutile del mondo',
+'Cosa ti fa arrabbiare più del dovuto?',
+'La regola sociale più stupida',
+'Il peggior modo di salutare',
+'Cosa non dovrebbe mai essere fatto in pubblico?',
+'Il peggior tipo di persona in palestra',
+'Il peggior tipo di persona in un gruppo WhatsApp',
+'La cosa più tossica che si fa in amicizia',
+'Ananas sulla pizza: vero motivo per cui sì o no',
+'Il film che tutti amano e tu hai odiato',
+'Una cosa da boomer che fai anche tu',
+'Una cosa da ragazzino che fai ancora',
+'Cosa pensi davvero dei matrimoni?',
+'Il miglior insulto senza parolacce',
+'La cosa più italiana che fai',
+// sul gruppo
+'Chi del gruppo morirebbe per primo in un film horror?',
+'Chi del gruppo finirebbe in prigione, e per cosa?',
+'Chi del gruppo ha il telefono più imbarazzante?',
+'Chi del gruppo diventerà ricco, e come?',
+'Il vizio peggiore di qualcuno qui (senza fare nomi... o sì)',
+'Chi del gruppo cucina peggio?',
+'Chi del gruppo scrive i messaggi più strani?',
+'Chi del gruppo sarebbe un pessimo genitore?',
+'Chi del gruppo si perderebbe anche col navigatore?',
+'Chi del gruppo è più bravo a mentire?',
+'Chi del gruppo ha più segreti?',
+'Chi del gruppo è sempre in ritardo, e quale scusa usa?',
+'Descrivi il gruppo con il nome di un piatto',
+'Se il gruppo fosse una band, che genere suonerebbe?',
+'Il soprannome che daresti a chi ti sta a destra',
+'Cosa ruberesti dalla casa di qualcuno del gruppo?',
+'Chi del gruppo sopravvive all\u2019apocalisse zombie?',
+'La canzone che rappresenta il gruppo',
+'Chi del gruppo sarebbe il peggior coinquilino?',
+'La prima impressione che hai avuto di uno di noi',
+// vita quotidiana strana
+'Il posto più strano dove ti sei addormentato',
+'L\u2019oggetto più inutile che possiedi ma non butti',
+'Cosa fai quando una riunione dura troppo?',
+'La cosa più strana nel tuo frigo adesso',
+'Il nome del tuo wifi, o quello che vorresti',
+'La notifica che ti mette ansia',
+'Il tuo modo segreto per non addormentarti',
+'Cosa fai mentre aspetti che si scaldi il microonde?',
+'Il rumore che odi di più',
+'Il tuo rituale prima di dormire',
+'L\u2019ultima foto che hai fatto, descritta male',
+'L\u2019ultima cosa che hai comprato online',
+'L\u2019ultima cosa che hai cercato su Google',
+'Il tuo record di ore di sonno',
+'Quanti tab hai aperti adesso, e perché?',
+'La cosa che rimandi da mesi',
+'Cosa ti porti sempre in tasca?',
+'Il tuo cibo da post sbronza',
+'La cosa più strana che hai visto sui mezzi pubblici',
+'Il peggior vicino di casa che hai avuto',
+'Il lavoretto peggiore che hai fatto',
+'La cosa più strana che hai fatto in un supermercato',
+'Il tuo look peggiore di sempre',
+'Il taglio di capelli di cui ti penti',
+'La cosa che ti fa ridere anche se non dovrebbe',
+'Il tuo meme preferito, descritto a parole',
+'Il video che hai guardato più volte',
+'L\u2019ultima volta che hai pianto al cinema',
+'Il tuo peggior viaggio',
+'Il souvenir più brutto che hai a casa',
+// completa la frase
+'Completa: "Non lo dico a nessuno, ma…"',
+'Completa: "La mia famiglia pensa che io…"',
+'Completa: "Il mio sogno segreto è…"',
+'Completa: "Mi vergogno di dire che mi piace…"',
+'Completa: "Se domani mi licenziano, io…"',
+'Completa: "La cosa migliore del lunedì è…"',
+'Completa: "Sono un genio quando…"',
+'Completa: "Il mio ex direbbe che sono…"',
+'Completa: "Al mio matrimonio non può mancare…"',
+'Completa: "Mia nonna mi ha insegnato che…"',
+'Completa: "Mi arrabbio solo se…"',
+'Completa: "Il segreto della felicità è…"',
+'Completa: "Da grande voglio fare…"',
+'Completa: "Non uscirei mai con qualcuno che…"',
+'Completa: "Alle feste io sono quello che…"',
+'Completa: "Il mio corpo mi odia perché…"',
+'Completa: "Una volta ho fatto finta di…"',
+'Completa: "Il mio telefono sa che io…"',
+'Completa: "Mi sento potente quando…"',
+'Completa: "Non sono pigro, sono solo…"',
+// varie
+'Il tuo motto di vita, ma onesto',
+'Un consiglio che non dovresti dare a nessuno',
+'La tua peggior abitudine al bagno',
+'Il complimento che vorresti ricevere',
+'La cosa più costosa che vorresti comprare senza motivo',
+'Il personaggio dei cartoni con cui usciresti',
+'Il personaggio famoso che inviteresti a cena e cosa gli cucini',
+'La cosa che sai fare meglio di tutti qui',
+'La cosa che sai fare peggio di tutti qui',
+'Cosa diresti a te stesso di 15 anni?',
+'Il modo peggiore per farti svegliare',
+'La tua più grande paura irrazionale',
+'Il tuo animale guida, ma onesto',
+'Cosa fai la domenica quando non hai programmi?',
+'La cosa più bella che hai fatto per qualcuno',
+'Il peggior consiglio che ti hanno dato',
+'Cosa ti fa sentire subito a casa?',
+'Il tuo piatto da chef stellato inventato',
+'Il regalo perfetto per te sotto i 10 euro',
+'Cosa ti ha deluso di più del diventare adulto?',
+'Il tuo mestiere in una vita precedente',
+'La parola che usi troppo',
+'Il tuo urlo di battaglia',
+'Cosa cambieresti del tuo nome?',
+'Una cosa che hai fatto per scommessa',
+'Il modo più stupido in cui ti sei fatto male',
+'La serie che ti ha rovinato il sonno',
+'Il tuo peggior acquisto su internet',
+'La tua frase da film preferita, a memoria',
+'Il gusto di gelato che inventeresti',
+];
+// Risposte generiche: per i bot di prova e quando il Mimo non risponde
+const GENERIC=['boh non saprei','dipende dalla giornata','non te lo dico neanche morto','chiedilo a mia madre','ma che domanda è','ci devo pensare raga','una cosa che non posso scrivere qui','meglio non dirlo','tipo tutto','nessuno, giuro','sicuramente qualcosa di stupido','non ricordo ed è meglio così','lo sapete già','mi avvalgo della facoltà di non rispondere','la solita roba','preferisco non commentare','una figuraccia enorme','qualcosa con la pizza','mio cugino, sempre lui','quella volta in vacanza'];
+
+PROMPTS.push(...PROMPTS2.map(q=>[q,null]));
+const bankOf=pi=>PROMPTS[pi][1]||GENERIC;
 const BOT_NAMES=['Ugo','Pina','Gigi','Rita','Bruno','Tina','Lino'];
 
 /* ---------- relay MQTT (stesso schema di PALLE!) ---------- */
@@ -360,20 +608,20 @@ function bustSVG(look,o={}){
   `<path d="M88 ${mY+3}Q102 ${mY+6} 113 ${mY-3}" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
   `<rect x="87" y="${mY-3}" width="26" height="10" rx="3" fill="#f4efe6" stroke="${lip}" stroke-width="2"/><path d="M93.5 ${mY-3}V${mY+7}M100 ${mY-3}V${mY+7}M106.5 ${mY-3}V${mY+7}M87 ${mY+2}H113" stroke="${lip}" stroke-width=".8"/>`][L.mouth];
  // capelli davanti
- const capT=top-6,cap=`M${100-rx-4} ${cy-ry*.12}C${100-rx-6} ${capT-8} ${100+rx+6} ${capT-8} ${100+rx+4} ${cy-ry*.12}Q${100+rx-6} ${cy-ry*.7} 100 ${cy-ry*.72}Q${100-rx+6} ${cy-ry*.7} ${100-rx-4} ${cy-ry*.12}Z`;
+ const endY=cy-ry*.12,capC=((top-7)-.25*endY)/.75,cap=`M${100-rx-5} ${endY}C${100-rx-7} ${capC} ${100+rx+7} ${capC} ${100+rx+5} ${endY}Q${100+rx-6} ${cy-ry*.66} 100 ${cy-ry*.7}Q${100-rx+6} ${cy-ry*.66} ${100-rx-5} ${endY}Z`;
  let hair='';
  switch(L.hair){
   case 1:hair=`<path d="${cap}" fill="${hc}"/>`;break;
   case 2:hair=`<path d="${cap}" fill="${hc}" opacity=".5"/>`;break;
   case 3:hair=`<path d="${cap}" fill="${hc}"/><path d="M${100-rx*.3} ${cy-ry*.95}Q${100+rx*.6} ${cy-ry*.9} ${100+rx+4} ${cy-ry*.25}Q${100+rx*.4} ${cy-ry*.55} ${100-rx*.1} ${cy-ry*.6}Z" fill="${shade(hc,-.25)}"/>`;break;
-  case 4:case 5:hair=`<path d="${cap}" fill="${hc}"/><path d="M${100-rx} ${cy-ry*.35}Q${100-rx*.2} ${cy-ry*.45} 100 ${cy-ry*.85}Q${100+rx*.2} ${cy-ry*.45} ${100+rx} ${cy-ry*.35}L${100+rx} ${cy-ry*.75}L${100-rx} ${cy-ry*.75}Z" fill="${hc}"/>`;break;
+  case 4:case 5:hair=`<path d="${cap}" fill="${hc}"/><path d="M${100-rx-5} ${cy-ry*.05}Q${100-rx*.9} ${cy-ry*.55} ${100-rx*.15} ${cy-ry*.72}Q100 ${cy-ry*.5} ${100+rx*.15} ${cy-ry*.72}Q${100+rx*.9} ${cy-ry*.55} ${100+rx+5} ${cy-ry*.05}Q${100+rx+4} ${cy-ry*.8} 100 ${cy-ry*.85}Q${100-rx-4} ${cy-ry*.8} ${100-rx-5} ${cy-ry*.05}Z" fill="${hc}"/>`;break;
   case 6:{let c='';const n=9;for(let i=0;i<n;i++){const a=Math.PI*(1.05+i/(n-1)*.9);c+=`<circle cx="${(100+Math.cos(a)*rx*1.02).toFixed(1)}" cy="${(cy+Math.sin(a)*ry*.95).toFixed(1)}" r="${(rx*.33).toFixed(1)}" fill="${hc}"/>`}hair=`<path d="${cap}" fill="${hc}"/>${c}`;break}
   case 7:hair=`<path d="${cap}" fill="${hc}" opacity=".35"/><path d="M92 ${cy-ry*.6}Q90 ${top-22} 100 ${top-26}Q110 ${top-22} 108 ${cy-ry*.6}Z" fill="${hc}"/>`;break;
   case 8:hair=`<path d="${cap}" fill="${hc}"/><circle cx="100" cy="${top-14}" r="15" fill="${hc}"/><circle cx="100" cy="${top-14}" r="15" fill="none" stroke="${shade(hc,-.3)}" stroke-width="2"/>`;break;
  }
  const vb=o.crop==='head'?'26 18 148 152':'0 0 200 240';
  const cls='bust'+(o.cls?' '+o.cls:'');
- return `<svg class="${cls}" viewBox="${vb}" style="--d1:${dl(1)}s;--d2:${dl(3)}s;--d3:${dl(7)}s" aria-hidden="true"><g class="breath">${torso}<rect x="86" y="140" width="28" height="48" fill="${sk2}"/>${neckTop}<g class="head">${hairBack}${ear(-1)}${ear(1)}<path d="${facePath(L.face,rx,ry)}" fill="${skin}"/><path d="M${100-rx*.62} ${cy+ry*.38}q${rx*.2} ${ry*.18} ${rx*.4} ${ry*.08}M${100+rx*.62} ${cy+ry*.38}q-${rx*.2} ${ry*.18} -${rx*.4} ${ry*.08}" stroke="${sk2}" stroke-width="1.2" fill="none" opacity=".6"/>${brows}${eye(-1,0)}${eye(1,1)}${nose}<g class="mouth">${mouth}</g>${hair}</g></g></svg>`;
+ return `<svg class="${cls}" viewBox="${vb}" style="--d1:${dl(1)}s;--d2:${dl(3)}s;--d3:${dl(7)}s" aria-hidden="true"><g class="breath">${hairBack?`<g class="head">${hairBack}</g>`:''}${torso}<rect x="86" y="140" width="28" height="48" fill="${sk2}"/>${neckTop}<g class="head">${ear(-1)}${ear(1)}<path d="${facePath(L.face,rx,ry)}" fill="${skin}"/><path d="M${100-rx*.62} ${cy+ry*.38}q${rx*.2} ${ry*.18} ${rx*.4} ${ry*.08}M${100+rx*.62} ${cy+ry*.38}q-${rx*.2} ${ry*.18} -${rx*.4} ${ry*.08}" stroke="${sk2}" stroke-width="1.2" fill="none" opacity=".6"/>${brows}${eye(-1,0)}${eye(1,1)}${nose}<g class="mouth">${mouth}</g>${hair}</g></g></svg>`;
 }
 
 const LOOK_KEY='tcs-look'+(QS.get('tab')?'-t'+QS.get('tab'):'');
@@ -464,7 +712,7 @@ async function enter(code,host){
  if(!ok){$('eHome').textContent='Non riesco a caricare la connessione. Controlla internet.';return}
  Object.assign(S,{code,host,bots:[],view:'',myAns:{},myVote:{}});
  S.relay=makeRelay(code);
- S.relay.set({pid:PID,name,host:host||null,joined:Date.now(),look:myLook()});
+ S.relay.set({pid:PID,name,host:host||null,joined:Date.now(),look:myLook(),prof:myProf()});
  S.off=S.relay.onPeers(p=>{S.peers=p;onPeers()});
  const q=new URLSearchParams(location.search);q.set('r',code);history.replaceState(null,'','?'+q.toString());
  $('lCode').textContent=code;show('sLobby');if(host)mimoCheck();
@@ -543,7 +791,8 @@ function mimoContext(round,pid){
 function mimoAsk(round,pid,name,question,others){
  const ai={round,pid,text:null,done:false,src:'bank'};
  if(!MIMO_URL){ai.done=true;return ai}
- const ctx=mimoContext(round,pid);
+ const ctx=mimoContext(round,pid);const pf=profFor(H.prof&&H.prof[pid],round);if(pf)ctx.profile=pf;
+ if(pf&&Array.isArray(H.prof[pid].emoji)&&!H.prof[pid].emoji.length&&round>=4)ctx.emoji=false;
  if(others&&others.length&&ctx.words==null){const st=styleOf(others);ctx.words=st.words;ctx.emoji=st.emoji} // nei primi round copia il tono del gruppo
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
  fetch(MIMO_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
@@ -558,13 +807,14 @@ function mimoCheck(){
  el.textContent='Mimo: controllo…';
  fetch(MIMO_URL,{method:'GET'}).then(r=>r.ok?r.json():null).then(j=>{el.textContent=j&&j.ok?'Mimo: sveglio':'Mimo: non risponde (frasi di riserva)'}).catch(()=>{el.textContent='Mimo: non raggiungibile (frasi di riserva)'});
 }
-function bankLine(g,used){return norm(pick(PROMPTS[g.pi][1].filter(t=>!used.has(norm(t))))||'boh')}
+function bankLine(g,used){return norm(pick(bankOf(g.pi).filter(t=>!used.has(norm(t))))||'boh')}
 function startGame(){
  const list=lobbyList();if(list.length<MIN_PLAYERS)return;
  hostReset();
  H.g={gid:Math.random().toString(36).slice(2,8),phase:'answer',round:0,total:ROUNDS,players:list.map(x=>({pid:x.pid,name:x.name,bot:!!x.bot,look:x.look})),scores:{},forma:0,turn:0,
   prompt:'',pi:-1,ends:0,done:[],cards:[],target:null,pair:null,voted:[],res:null,hist:[]};
  H.g.players.forEach(p=>H.g.scores[p.pid]=0);
+ H.prof={};for(const x of humans())if(x.p.prof)H.prof[x.p.pid]=x.p.prof;
  startAnswer();
 }
 function startAnswer(){
@@ -574,7 +824,7 @@ function startAnswer(){
  const pres=new Set(present().map(p=>p.pid)),order=g.players.map(p=>p.pid);H.tgt=null;
  for(let k=0;k<order.length;k++){const c=order[(g.turn+k)%order.length];if(pres.has(c)){H.tgt=c;g.turn=(g.turn+k+1)%order.length;break}}
  H.ai=H.tgt?mimoAsk(g.round,H.tgt,g.players.find(p=>p.pid===H.tgt).name,g.prompt):null;H.ai2=null;
- const bank=shuffle(PROMPTS[g.pi][1]);
+ const bank=shuffle(bankOf(g.pi));
  g.players.filter(p=>p.bot).forEach((b,i)=>later(rnd(3000,14000)*SPEED,()=>{if(H.g&&H.g.phase==='answer'&&H.g.round===g.round){H.botAns[b.pid]=bank[i%bank.length];H.dirty=true}}));
  hpub();
 }
@@ -707,10 +957,12 @@ function vReveal(g,st,fresh){
 function vVote(g,st,fresh){
  const me=PID===g.target,mine=S.myVote[g.round],c=id=>g.cards.find(x=>x.id===id),L=lookOf(g.target);
  if(fresh){
-  st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">${me?'Stanno votando su di te. Speriamo ti riconoscano.':`Chi è il vero ${esc(nameOf(g.target))}?`}</p>
-  <div class="grid2">${g.pair.map(id=>`<button class="pk" data-c="${id}" ${me?'disabled':''}>${bustSVG(L)}<span class="txt">${esc(c(id).text)}</span></button>`).join('')}</div>
+  const tn=esc(nameOf(g.target));
+  st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">${me?'Stanno cercando il vero te. Uno dei due è il Mimo.':`Due ${tn}. Uno è il Mimo.<br>Tocca il <u>vero</u> ${tn}.`}</p>
+  <div class="grid2">${g.pair.map(id=>`<button class="pk" data-c="${id}" ${me?'disabled':''}>${bustSVG(L)}<span class="txt">${esc(c(id).text)}</span>${me?'':`<span class="cta">questo è il vero ${tn}</span>`}</button>`).join('')}</div>
+  <p class="vhint" id="vH">${me?'Tu non voti in questo round.':'Punti se indovini chi è davvero lui.'}</p>
   <div class="spacer"></div><p class="lbl">Hanno votato</p><div id="vL"></div>`;
-  if(!me)st.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});AU.sfx('tap');buzz(12);st.querySelectorAll('.pk').forEach(x=>x.classList.toggle('sel',x===b))});
+  if(!me)st.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});AU.sfx('tap');buzz(12);st.querySelectorAll('.pk').forEach(x=>x.classList.toggle('sel',x===b));$('vH').textContent='Voto registrato. Puoi cambiarlo finché c\u2019è tempo.'});
  }
  st.querySelectorAll('.pk').forEach(x=>x.classList.toggle('sel',x.dataset.c===mine));
  $('vL').innerHTML=lightsHTML({players:g.players.filter(p=>p.pid!==g.target)},g.voted||[]);
@@ -722,9 +974,9 @@ function vResult(g,st,fresh){
  const who=id=>Object.keys(r.votes).filter(k=>r.votes[k]===id).map(k=>faceSVG(k)).join('');
  const box=(id,real)=>`<div class="pk ${real?'real':'mimo'}"><span class="badge ${real?'real':'mimo'}">${real?'vero '+tn:'il Mimo'}</span>${bustSVG(L,{cls:real?'':'st-wait'})}<span class="txt">${esc(c(id).text)}</span><div class="voters">${who(id)}</div></div>`;
  const order=g.pair||[r.real,r.clone];
- const head=r.caught?`Smascherato. Il vero ${tn} è stato riconosciuto.`:r.fooled?`Il Mimo vi ha ingannati: sembrava più ${tn} di ${tn}.`:'Pareggio. Il Mimo resta nell\u2019ombra.';
+ const head=r.caught?`Mimo smascherato: avete riconosciuto il vero ${tn}.`:r.fooled?`Il Mimo vi ha ingannati: sembrava più ${tn} di ${tn}.`:'Pareggio. Il Mimo resta nell\u2019ombra.';
  const d=Object.keys(r.delta).map(k=>`<div><span>${esc(nameOf(k))}</span><b>+${r.delta[k]}</b></div>`).join('');
- const myV=r.votes[PID],mine=PID===g.target?'':myV===r.real?'Hai indovinato.':myV?'Ci sei cascato.':'Non hai votato.';
+ const myV=r.votes[PID],mine=PID===g.target?'':myV===r.real?`Hai votato il vero ${tn}: +100.`:myV?'Hai votato il Mimo: ci sei cascato.':'Non hai votato.';
  st.innerHTML=`<p class="big">${head}</p><div class="grid2">${order.map(id=>box(id,id===r.real)).join('')}</div>
  <p class="sub">${mine} Forma del Mimo ${r.fd>0?'+':''}${r.fd}%.${r.src==='bank'?' Il Mimo era distratto: ha improvvisato.':''}</p>${d?`<div class="deltas">${d}</div>`:''}`;
  AU.sfx('mimo');if(r.caught)setTimeout(()=>AU.sfx('real'),900);buzz(r.fooled?[40,40,80]:20);
@@ -738,6 +990,69 @@ function vEnd(g,st,fresh){
  <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid,win?'mimo-won':'')}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
  <div class="spacer"></div>${S.host?'<button class="btn" id="eL">Torna in lobby</button>':'<p class="wait">L\u2019host può riportarvi in lobby.</p>'}`;
  if(S.host)$('eL').onclick=backToLobby;
+}
+
+/* ---------- calibrazione: il Mimo vi studia ---------- */
+const PROF_KEY='tcs-prof'+(QS.get('tab')?'-t'+QS.get('tab'):'');
+function myProf(){try{const p=JSON.parse(LS.get(PROF_KEY,'null'));return p&&typeof p==='object'?p:null}catch(e){return null}}
+const TASTES=[['mare','montagna'],['cane','gatto'],['pizza','sushi'],['alba','notte fonda'],['film','serie'],['festa','divano'],['ananas sulla pizza sì','ananas mai'],['rischio','sicurezza'],['messaggi','vocali'],['caldo','freddo']];
+const EMOJIS=['😂','🤣','💀','😭','🥲','😅','🙃','😏','😈','🤡','🔥','❤️','🥵','👀','🙄','🤌','👍','🫠','🤔','💩'];
+const CAL=[
+ {k:'laugh',q:'Come ridi in chat?',type:'one',opts:['ahahah','ahah','haha','ahahahahahah','😂','lol','xD','non rido, sono serio']},
+ {k:'emoji',q:'Le emoji che usi di più',hint:'Fino a 3. Se non le usi mai, salta.',type:'many',max:3,opts:EMOJIS},
+ {k:'word',q:'Una parola o espressione che usi troppo',hint:'Tipo "raga", "boh", "cioè", "bro"…',type:'text'},
+ {k:'greet',q:'Come saluti un amico in chat?',type:'text'},
+ {k:'tastes',q:'Scegli, senza pensarci',type:'ab'},
+ {k:'s1',q:'Racconta la tua giornata perfetta',hint:'Come la scriveresti nel gruppo.',type:'text',sample:1},
+ {k:'s2',q:'Cosa ti fa incazzare subito?',type:'text',sample:1},
+ {k:'s3',q:'Convincimi a fare una cazzata stasera',type:'text',sample:1},
+];
+const CS={i:0,p:{},then:null};
+function openCal(then){CS.i=0;CS.p=Object.assign({tastes:{}},myProf()||{});CS.then=then||null;show('sCal');$('cMe').innerHTML=bustSVG(myLook(),{cls:'st-think'});renderCal()}
+function renderCal(){
+ const st=CAL[CS.i],v=CS.p[st.k];
+ $('cBar').style.width=(CS.i/CAL.length*100)+'%';$('cStep').textContent=`Il Mimo ti sta studiando · ${CS.i+1}/${CAL.length}`;
+ $('cQ').textContent=st.q;$('cHint').textContent=st.hint||'';
+ $('cNext').textContent=CS.i===CAL.length-1?'Fatto':'Avanti';
+ let h='';
+ if(st.type==='one'||st.type==='many'){const sel=st.type==='many'?(v||[]):[v];h=`<div class="chips">${st.opts.map(o=>`<button data-o="${esc(o)}" class="${sel.includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>`}
+ else if(st.type==='text')h=`<textarea id="cT" maxlength="140" placeholder="scrivi come in chat…" autocomplete="off" autocapitalize="off">${esc(v||'')}</textarea>`;
+ else if(st.type==='ab')h=TASTES.map((t,i)=>`<div class="ab">${t.map((o,j)=>`<button data-ab="${i}" data-j="${j}" class="${CS.p.tastes[i]===j?'on':''}">${esc(o)}</button>`).join('')}</div>`).join('');
+ $('cBody').innerHTML=h;
+ const t=$('cT');if(t)setTimeout(()=>t.focus(),60);
+}
+$('cBody').addEventListener('click',e=>{
+ const st=CAL[CS.i],b=e.target.closest('button');if(!b)return;AU.sfx('tap');buzz(6);
+ if(b.dataset.ab!=null){CS.p.tastes[b.dataset.ab]=+b.dataset.j;renderCal();return}
+ const o=b.dataset.o;if(st.type==='one'){CS.p[st.k]=o}else{let a=CS.p[st.k]||[];a=a.includes(o)?a.filter(x=>x!==o):a.concat(o).slice(-st.max);CS.p[st.k]=a}renderCal();
+});
+function calStore(){const t=$('cT');if(t)CS.p[CAL[CS.i].k]=t.value.trim().slice(0,140)}
+function calNext(skip){
+ if(!skip)calStore();else if(CAL[CS.i].type==='text')CS.p[CAL[CS.i].k]=CS.p[CAL[CS.i].k]||'';
+ if(CS.i<CAL.length-1){CS.i++;renderCal();return}
+ CS.p.done=Date.now();LS.set(PROF_KEY,JSON.stringify(CS.p));AU.sfx('send');calBtn();
+ const th=CS.then;CS.then=null;if(th)th();else show('sHome');
+}
+$('cNext').onclick=()=>calNext(false);
+$('cSkip').onclick=()=>calNext(true);
+function calBtn(){$('bCal').textContent=myProf()?'Rifai il test':'Fatti studiare ●'}
+$('bCal').onclick=()=>openCal();
+// profilo -> testo per il Mimo (si sblocca per atti)
+function profFor(prof,round){
+ if(!prof||round<=2)return null;
+ const o={};
+ const ts=Object.keys(prof.tastes||{}).map(i=>{const t=TASTES[i];return t?t[prof.tastes[i]]:null}).filter(Boolean);
+ if(ts.length)o.tastes=ts.join(', ');
+ if(round>=4){const st=[];
+  if(prof.laugh)st.push(prof.laugh==='non rido, sono serio'?'non scrive risate':`ride scrivendo "${prof.laugh}"`);
+  if(Array.isArray(prof.emoji))st.push(prof.emoji.length?`emoji preferite ${prof.emoji.join('')}`:'non usa quasi mai emoji');
+  if(!st.length)st.push('nessuna informazione sullo stile');
+  if(prof.word)st.push(`usa spesso "${prof.word}"`);
+  if(prof.greet)st.push(`saluta con "${prof.greet}"`);
+  if(st[0]!=='nessuna informazione sullo stile')o.style=st.join('; ');
+ }
+ if(round>=6)o.samples=['s1','s2','s3'].map(k=>prof[k]).filter(Boolean);
+ return Object.keys(o).length?o:null;
 }
 
 /* ---------- editor del personaggio ---------- */
@@ -758,10 +1073,11 @@ $('eOk').onclick=()=>{LS.set(LOOK_KEY,JSON.stringify(ED.look));homeBust();show('
 $('bEdit').onclick=openEditor;
 
 /* ---------- UI ---------- */
-$('iName').value=LS.get('tcs-name','');homeBust();sndBtn();$('snd').onclick=()=>AU.toggle();
+$('iName').value=LS.get('tcs-name','');homeBust();sndBtn();calBtn();$('snd').onclick=()=>AU.toggle();
 $('iCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
-$('bCreate').onclick=()=>enter(newCode(),true);
-$('bJoin').onclick=()=>enter(($('iCode').value||'').trim().toUpperCase(),false);
+const gate=fn=>()=>{if(!myName()){$('eHome').textContent='Scrivi prima il tuo nome';$('iName').focus();return}if(!myProf()&&!LS.get('tcs-cal-asked','')){LS.set('tcs-cal-asked','1');openCal(()=>{show('sHome');fn()})}else fn()};
+$('bCreate').onclick=gate(()=>enter(newCode(),true));
+$('bJoin').onclick=gate(()=>enter(($('iCode').value||'').trim().toUpperCase(),false));
 $('bLeave').onclick=leave;
 $('bStart').onclick=()=>{if(S.host)startGame()};
 $('bShare').onclick=async()=>{

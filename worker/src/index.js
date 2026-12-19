@@ -27,6 +27,7 @@ export async function runMimo(ai, messages, temperature) {
 
 const SYSTEM = `Sei un giocatore di un party game tra amici italiani. Devi rispondere ESATTAMENTE come scriverebbe la persona indicata: stesso lessico, lunghezza, errori, slang, emoji e punteggiatura.
 Dai priorità allo stile delle risposte recenti rispetto al profilo.
+Siete tutti adulti: parolacce, doppi sensi e umorismo pesante vanno benissimo se è lo stile della persona. Non fare il bravo ragazzo se lei non lo è.
 Mai più di {N} parole. Niente spiegazioni, niente virgolette, niente nome davanti: solo la risposta.`;
 
 const clip = (s, n) => String(s ?? '').slice(0, n);

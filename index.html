@@ -87,7 +87,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
 .pick.mimo{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
 .pick.mimo>.face{animation:melt 1.6s ease-in forwards}
 .pick.mimo .txt{animation:jit .18s steps(2) 8}
-@keyframes melt{0%{filter:none;transform:none}30%{transform:skewX(-12deg) scaleY(1.08)}60%{filter:hue-rotate(140deg) contrast(1.6);transform:scaleX(.8) scaleY(1.25) translateY(3px)}100%{filter:hue-rotate(200deg) contrast(2) blur(.6px);transform:scaleX(.7) scaleY(1.35) translateY(6px) rotate(-8deg)}}
+@keyframes melt{0%{filter:none;transform:none}20%{transform:skewX(-10deg) scaleY(1.04)}45%{filter:hue-rotate(120deg) contrast(1.5);transform:scaleX(.85) scaleY(1.15) skewX(8deg)}70%{filter:hue-rotate(200deg) contrast(1.9) blur(.5px);transform:scaleX(.7) scaleY(1.3) translateY(4px) rotate(-6deg)}100%{filter:hue-rotate(260deg) contrast(2.2) blur(1.2px) brightness(.6);transform:scaleX(.55) scaleY(1.45) translateY(10px) rotate(-11deg)}}
 @keyframes jit{0%{transform:translateX(-2px);text-shadow:2px 0 var(--red)}100%{transform:translateX(2px);text-shadow:-2px 0 #4cc}}
 .badge{font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:4px;display:inline-block;margin-bottom:6px}
 .badge.real{background:var(--ok);color:var(--bg)}
@@ -103,21 +103,87 @@ input:focus,textarea:focus{border-color:var(--flesh)}
 .rank li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .rank .pts{font-weight:600}
 .banner{background:var(--red);color:var(--ink);font-size:13px;padding:8px 10px;border-radius:6px}
+.bust{display:block;overflow:visible}
+.bust .breath{transform-box:view-box;transform-origin:100px 240px;animation:breath 4.2s ease-in-out infinite;animation-delay:var(--d1)}
+.bust .head{transform-box:view-box;transform-origin:100px 165px;animation:headidle 9s ease-in-out infinite;animation-delay:var(--d2)}
+.bust .lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:blink 5.3s infinite}
+.bust .pup{animation:look 11s ease-in-out infinite;animation-delay:var(--d3)}
+@keyframes breath{0%,100%{transform:none}50%{transform:translateY(-1.5px) scaleY(1.012)}}
+@keyframes headidle{0%,100%{transform:none}30%{transform:rotate(1.6deg)}60%{transform:rotate(-1.2deg) translateY(1px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(0)}95.5%{transform:scaleY(1)}}
+@keyframes look{0%,25%{transform:none}30%,48%{transform:translate(2.5px,0)}53%,72%{transform:translate(-2.5px,1px)}77%,100%{transform:none}}
+.bust.st-think .pup{animation:none;transform:translate(-3px,-3px)}
+.bust.st-think .head{animation:none;transform:rotate(-5deg)}
+.bust.st-think .brow{transform:translateY(-2px)}
+.bust.st-wait .lid{animation-duration:2.8s}
+.bust.st-wait .head{animation-duration:5s}
+
+.bust.still *{animation:none!important}
+.face{width:40px;height:40px;flex:none;border-radius:50%;background:#1a1713}
+.spot{position:relative;display:flex;justify-content:center;background:radial-gradient(ellipse 55% 60% at 50% 42%,rgba(233,226,208,.14),transparent 70%);transition:opacity .6s,filter .6s}
+.spot.dim{opacity:.35;filter:grayscale(.7) brightness(.7)}
+.spot .bust{height:210px;width:auto;transition:height .35s}
+.homeb .bust{height:190px}
+#gStage.typing .spot .bust{height:118px}
+.nameplate{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);background:var(--bg);padding:2px 8px;border:1px solid var(--line);border-radius:4px}
+#lights{position:fixed;inset:0;background:#000;pointer-events:none;opacity:0;z-index:20}
+#snd{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:30;width:34px;height:34px;background:var(--bg);border:1px solid var(--line);color:var(--dim);border-radius:50%;font:inherit;font-size:16px;line-height:1;padding:0}
+#snd.off{text-decoration:line-through;opacity:.6}
+.hud{padding-right:44px}
+.room{margin-top:40px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pk{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px 12px;color:var(--ink);font:inherit;cursor:pointer;text-align:center;min-width:0}
+.pk .bust{width:100%;height:auto;max-height:190px}
+.pk .txt{font-size:17px;line-height:1.3;word-break:break-word}
+.pk.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.pk:disabled{cursor:default}
+.pk.real{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.pk.mimo{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.pk.mimo>.bust{animation:melt 2.2s ease-in .5s forwards;transform-origin:50% 100%}
+.pk.mimo .txt{animation:jit .18s steps(2) 10 .5s}
+.pk .voters{justify-content:center}
+.card .face{width:46px;height:46px}
+.lights .face{width:36px;height:36px}
+.voters .face{width:24px;height:24px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:20px;font:inherit;font-size:13px;padding:7px 12px}
+.tabs button.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.opts button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.opts button .bust{width:100%;height:100%}
+.opts button.on{border-color:var(--flesh);box-shadow:0 0 0 1px var(--flesh) inset}
+.edprev .bust{height:230px}
+.ctr{text-align:center}
+.face.mimo-won{filter:hue-rotate(190deg) contrast(1.7) saturate(1.4);animation:jit .25s steps(2) infinite}
 </style>
 </head>
 <body>
 <div class="wrap">
 
+<button id="snd" aria-label="Audio"></button>
+<div id="lights"></div>
 <section class="scr on" id="sHome">
- <h1 class="glitch">Tu<span>chi sei?</span></h1>
+ <h1 class="glitch" style="margin-top:2vh">Tu<span>chi sei?</span></h1>
  <p class="sub">Qualcuno di voi non è chi dice di essere. Impara come scrivete, e ogni round vi imita meglio.</p>
+ <div class="spot homeb" id="hB"></div>
+ <button class="btn ghost small" id="bEdit">Modifica il tuo personaggio</button>
  <div><label for="iName">Il tuo nome</label><input id="iName" maxlength="14" autocomplete="off" placeholder="come ti chiamano"></div>
  <button class="btn" id="bCreate">Crea stanza</button>
  <div class="or">oppure entra</div>
  <div class="row"><input id="iCode" class="code-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODICE"><button class="btn ghost" id="bJoin" style="flex:.7">Entra</button></div>
  <p class="err" id="eHome"></p>
  <div class="spacer"></div>
- <p class="foot">v0.3 · M3 Mimo</p>
+ <p class="foot">v0.4 · personaggi e audio</p>
+</section>
+
+<section class="scr" id="sEdit">
+ <p class="lbl ctr">Il tuo personaggio</p>
+ <div class="spot edprev" id="eP"></div>
+ <div class="tabs" id="eTabs"></div>
+ <div class="opts" id="eOpts"></div>
+ <div class="spacer"></div>
+ <div class="row"><button class="btn ghost" id="eRnd">Casuale</button><button class="btn" id="eOk">Fatto</button></div>
 </section>
 
 <section class="scr" id="sLobby">
@@ -224,12 +290,101 @@ function makeRelay(code){
 
 /* ---------- utilità ---------- */
 function hash(s){let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-// volto provvisorio (in M5 diventa il personaggio a busto)
-function faceSVG(seed){
- const h=hash(seed),r=n=>((h>>>n)&255)/255;
- const ex=10+r(0)*4,ey=17+r(8)*3,tilt=(r(16)-.5)*6,mw=6+r(24)*8,skin=`hsl(${20+r(4)*20},${25+r(12)*20}%,${62+r(20)*14}%)`;
- return `<svg class="face" viewBox="0 0 40 40"><ellipse cx="20" cy="21" rx="14" ry="17" fill="${skin}"/><g transform="rotate(${tilt} 20 20)"><circle cx="${20-ex/1.4}" cy="${ey}" r="2.2" fill="#111"/><circle cx="${20+ex/1.4}" cy="${ey+r(2)*1.5}" r="2.2" fill="#111"/><path d="M${20-mw/2} 29 Q20 ${29+r(6)*3} ${20+mw/2} 29" stroke="#5a2a24" stroke-width="1.6" fill="none" stroke-linecap="round"/></g></svg>`;
+/* ---------- personaggi a busto (SVG a strati) ---------- */
+const LOOK_PARTS={face:5,skin:7,eyes:6,nose:5,mouth:6,ears:4,hair:9,hairc:7,top:6,topc:8};
+const SKINS=['#efd3bd','#e2b896','#c99369','#a8724c','#7c5034','#d7cfb6','#c9b7a6'];
+const HAIRC=['#1b1613','#4a2f1d','#8a5a2b','#c9a15c','#8f8a83','#a5342a','#2d3a5a'];
+const TOPC=['#2b2a28','#6e2a24','#2f4a3a','#2d3a5a','#a68a4e','#5b4a6e','#b9b2a2','#3f6f7a'];
+function hashLook(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function randLook(seed){
+ let h=hashLook(seed);const nx=n=>{h=Math.imul(h^(h>>>15),2246822519)>>>0;h^=h>>>13;return h%n};
+ const o={};for(const k in LOOK_PARTS)o[k]=nx(LOOK_PARTS[k]);return o;
 }
+function okLook(l){if(!l||typeof l!=='object')return null;const o={};for(const k in LOOK_PARTS){const v=l[k]|0;o[k]=v>=0&&v<LOOK_PARTS[k]?v:0}return o}
+const FACE_DIM=[[44,54],[49,50],[39,60],[46,52],[45,55]]; // rx, ry
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=c=>Math.max(0,Math.min(255,Math.round(f<0?c*(1+f):c+(255-c)*f)));return '#'+((m(r)<<16)|(m(g)<<8)|m(b)).toString(16).padStart(6,'0')}
+function facePath(t,rx,ry){
+ const cx=100,cy=98;
+ if(t===3)return `M${cx-rx} ${cy-ry*.55}Q${cx-rx} ${cy-ry} ${cx} ${cy-ry}Q${cx+rx} ${cy-ry} ${cx+rx} ${cy-ry*.55}L${cx+rx} ${cy+ry*.45}Q${cx+rx} ${cy+ry} ${cx} ${cy+ry}Q${cx-rx} ${cy+ry} ${cx-rx} ${cy+ry*.45}Z`;
+ if(t===4)return `M${cx} ${cy+ry}Q${cx-rx*.55} ${cy+ry*.85} ${cx-rx} ${cy+ry*.1}Q${cx-rx*1.08} ${cy-ry} ${cx} ${cy-ry}Q${cx+rx*1.08} ${cy-ry} ${cx+rx} ${cy+ry*.1}Q${cx+rx*.55} ${cy+ry*.85} ${cx} ${cy+ry}Z`;
+ return `M${cx} ${cy-ry}C${cx+rx*1.1} ${cy-ry} ${cx+rx} ${cy+ry*.6} ${cx} ${cy+ry}C${cx-rx} ${cy+ry*.6} ${cx-rx*1.1} ${cy-ry} ${cx} ${cy-ry}Z`;
+}
+function bustSVG(look,o={}){
+ const L=okLook(look)||randLook('x');
+ const [rx,ry]=FACE_DIM[L.face],skin=SKINS[L.skin],sk2=shade(skin,-.16),sk3=shade(skin,-.32),hc=HAIRC[L.hairc],tc=TOPC[L.topc],tc2=shade(tc,-.25);
+ const cy=98,top=cy-ry,ink='#1d1612';
+ const seed=hashLook(JSON.stringify(L)),dl=n=>-((seed>>>n)%90)/10; // ritardi animazione: uguali per look uguali
+ const ex=19,ey=cy-4;
+ // capelli dietro
+ let hairBack='';
+ if(L.hair===4)hairBack=`<path d="M${100-rx-8} ${cy-ry*.3}Q${100-rx-14} ${cy+ry*1.1} ${100-rx+4} ${cy+ry*1.45}L${100+rx-4} ${cy+ry*1.45}Q${100+rx+14} ${cy+ry*1.1} ${100+rx+8} ${cy-ry*.3}Z" fill="${hc}"/>`;
+ if(L.hair===5)hairBack=`<path d="M${100-rx-7} ${cy-ry*.4}Q${100-rx-10} ${cy+ry*.75} ${100-rx+2} ${cy+ry*.8}L${100+rx-2} ${cy+ry*.8}Q${100+rx+10} ${cy+ry*.75} ${100+rx+7} ${cy-ry*.4}Z" fill="${hc}"/>`;
+ // busto e vestiti
+ const sh=`M14 240C16 198 52 182 100 182C148 182 184 198 186 240Z`;
+ let torso=`<path d="${sh}" fill="${tc}"/>`,neckTop='';
+ if(L.top===0)neckTop=`<path d="M84 182Q100 200 116 182" fill="${skin}" stroke="${tc2}" stroke-width="3"/>`;
+ if(L.top===1){torso=`<path d="M62 186Q100 168 138 186L150 196Q100 178 50 196Z" fill="${tc2}"/>`+torso;neckTop=`<path d="M80 184Q100 204 120 184" fill="${tc2}"/><path d="M92 196L90 222M108 196L110 222" stroke="#d8d0c0" stroke-width="2" stroke-linecap="round"/>`}
+ if(L.top===2)neckTop=`<path d="M84 180L100 204L116 180Z" fill="${skin}"/><path d="M82 178L96 200L86 206L76 186Z M118 178L104 200L114 206L124 186Z" fill="#ece6d8"/><circle cx="100" cy="214" r="2" fill="${tc2}"/><circle cx="100" cy="228" r="2" fill="${tc2}"/>`;
+ if(L.top===3)neckTop=`<path d="M82 180L100 236L118 180Z" fill="#ece6d8"/><path d="M96 196L100 192L104 196L102 228L100 232L98 228Z" fill="#8e2a22"/><path d="M78 182L100 240L64 240L60 196Z M122 182L100 240L136 240L140 196Z" fill="${tc2}"/>`;
+ if(L.top===4){torso=`<path d="${sh}" fill="${skin}"/><path d="M58 240C58 214 70 196 78 190L84 192Q100 206 116 192L122 190C130 196 142 214 142 240Z" fill="${tc}"/>`;neckTop=''}
+ if(L.top===5)neckTop=`<rect x="84" y="146" width="32" height="44" rx="8" fill="${tc}"/><path d="M84 160H116M84 170H116M84 180H116" stroke="${tc2}" stroke-width="1.5"/>`;
+ // orecchie
+ const eY=cy+2,ers=[[8,13],[11,17],[6,9],[8,14]][L.ears];
+ const ear=s=>L.ears===3?`<path d="M${100+s*(rx-4)} ${eY+10}Q${100+s*(rx+12)} ${eY+6} ${100+s*(rx+14)} ${eY-18}Q${100+s*(rx+4)} ${eY-10} ${100+s*(rx-4)} ${eY-6}Z" fill="${skin}" stroke="${sk2}" stroke-width="1.5"/>`:`<ellipse cx="${100+s*(rx-1)}" cy="${eY}" rx="${ers[0]}" ry="${ers[1]}" fill="${skin}" stroke="${sk2}" stroke-width="1.5"/><path d="M${100+s*(rx+1)} ${eY-5}q${s*3} 5 0 10" stroke="${sk3}" stroke-width="1.5" fill="none"/>`;
+ // occhi
+ const eye=(s,i)=>{const x=100+s*ex;let w='',p='',lid='',ry2=6;
+  switch(L.eyes){
+   case 0:p=`<circle cx="${x}" cy="${ey}" r="4" fill="${ink}"/>`;ry2=5;break;
+   case 1:w=`<ellipse cx="${x}" cy="${ey}" rx="9" ry="6" fill="#f4efe6"/>`;p=`<circle cx="${x}" cy="${ey}" r="3.6" fill="${ink}"/>`;break;
+   case 2:w=`<ellipse cx="${x}" cy="${ey}" rx="9" ry="6" fill="#f4efe6"/>`;p=`<circle cx="${x}" cy="${ey+1}" r="3.4" fill="${ink}"/>`;lid=`<path d="M${x-10} ${ey-7}H${x+10}V${ey}Q${x} ${ey-2} ${x-10} ${ey}Z" fill="${skin}"/>`;break;
+   case 3:w=`<circle cx="${x}" cy="${ey}" r="8.5" fill="#f4efe6"/>`;p=`<circle cx="${x}" cy="${ey}" r="2.4" fill="${ink}"/>`;ry2=9;break;
+   case 4:w=`<ellipse cx="${x}" cy="${ey}" rx="9" ry="3" fill="#f4efe6"/>`;p=`<circle cx="${x}" cy="${ey}" r="2.6" fill="${ink}"/>`;ry2=4;break;
+   case 5:{const r=i?7:4.5;w=`<circle cx="${x}" cy="${ey}" r="${r+2}" fill="#f4efe6"/>`;p=`<circle cx="${x}" cy="${ey}" r="${r*.45}" fill="${ink}"/>`;ry2=r+3;break}
+  }
+  return `<g>${w}<g class="pup">${p}</g>${lid}<rect class="lid" x="${x-12}" y="${ey-ry2-1}" width="24" height="${ry2*2+2}" fill="${skin}" style="animation-delay:${dl(i?9:5)}s"/></g>`;
+ };
+ const brows=`<path d="M${100-ex-8} ${ey-12}q8 -4 16 0M${100+ex-8} ${ey-12}q8 -4 16 0" stroke="${shade(hc,.1)}" stroke-width="3" fill="none" stroke-linecap="round" class="brow"/>`;
+ // naso
+ const nY=cy+12;
+ const nose=[`<path d="M100 ${nY-12}L95 ${nY+3}L102 ${nY+4}" stroke="${sk3}" stroke-width="2" fill="none" stroke-linejoin="round"/>`,
+  `<ellipse cx="100" cy="${nY}" rx="6" ry="5" fill="${sk2}"/>`,
+  `<path d="M100 ${nY-16}L93 ${nY+8}Q100 ${nY+11} 106 ${nY+7}" stroke="${sk3}" stroke-width="2" fill="none" stroke-linejoin="round"/>`,
+  `<path d="M93 ${nY+2}q2 5 7 3q5 2 7 -3" stroke="${sk3}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  `<circle cx="97" cy="${nY+3}" r="1.6" fill="${sk3}"/><circle cx="103" cy="${nY+3}" r="1.6" fill="${sk3}"/>`][L.nose];
+ // bocca
+ const mY=cy+30,lip='#6b2b24';
+ const mouth=[`<path d="M86 ${mY}Q100 ${mY+10} 114 ${mY}" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  `<path d="M89 ${mY+2}H111" stroke="${lip}" stroke-width="2.6" stroke-linecap="round"/>`,
+  `<path d="M74 ${mY-2}Q100 ${mY+18} 126 ${mY-2}Q100 ${mY+6} 74 ${mY-2}Z" fill="#f4efe6" stroke="${lip}" stroke-width="2"/><path d="M84 ${mY+2}V${mY+7}M92 ${mY+4}V${mY+10}M100 ${mY+5}V${mY+11}M108 ${mY+4}V${mY+10}M116 ${mY+2}V${mY+7}" stroke="${lip}" stroke-width=".8"/>`,
+  `<ellipse cx="100" cy="${mY+2}" rx="5" ry="6" fill="${lip}"/>`,
+  `<path d="M88 ${mY+3}Q102 ${mY+6} 113 ${mY-3}" stroke="${lip}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  `<rect x="87" y="${mY-3}" width="26" height="10" rx="3" fill="#f4efe6" stroke="${lip}" stroke-width="2"/><path d="M93.5 ${mY-3}V${mY+7}M100 ${mY-3}V${mY+7}M106.5 ${mY-3}V${mY+7}M87 ${mY+2}H113" stroke="${lip}" stroke-width=".8"/>`][L.mouth];
+ // capelli davanti
+ const capT=top-6,cap=`M${100-rx-4} ${cy-ry*.12}C${100-rx-6} ${capT-8} ${100+rx+6} ${capT-8} ${100+rx+4} ${cy-ry*.12}Q${100+rx-6} ${cy-ry*.7} 100 ${cy-ry*.72}Q${100-rx+6} ${cy-ry*.7} ${100-rx-4} ${cy-ry*.12}Z`;
+ let hair='';
+ switch(L.hair){
+  case 1:hair=`<path d="${cap}" fill="${hc}"/>`;break;
+  case 2:hair=`<path d="${cap}" fill="${hc}" opacity=".5"/>`;break;
+  case 3:hair=`<path d="${cap}" fill="${hc}"/><path d="M${100-rx*.3} ${cy-ry*.95}Q${100+rx*.6} ${cy-ry*.9} ${100+rx+4} ${cy-ry*.25}Q${100+rx*.4} ${cy-ry*.55} ${100-rx*.1} ${cy-ry*.6}Z" fill="${shade(hc,-.25)}"/>`;break;
+  case 4:case 5:hair=`<path d="${cap}" fill="${hc}"/><path d="M${100-rx} ${cy-ry*.35}Q${100-rx*.2} ${cy-ry*.45} 100 ${cy-ry*.85}Q${100+rx*.2} ${cy-ry*.45} ${100+rx} ${cy-ry*.35}L${100+rx} ${cy-ry*.75}L${100-rx} ${cy-ry*.75}Z" fill="${hc}"/>`;break;
+  case 6:{let c='';const n=9;for(let i=0;i<n;i++){const a=Math.PI*(1.05+i/(n-1)*.9);c+=`<circle cx="${(100+Math.cos(a)*rx*1.02).toFixed(1)}" cy="${(cy+Math.sin(a)*ry*.95).toFixed(1)}" r="${(rx*.33).toFixed(1)}" fill="${hc}"/>`}hair=`<path d="${cap}" fill="${hc}"/>${c}`;break}
+  case 7:hair=`<path d="${cap}" fill="${hc}" opacity=".35"/><path d="M92 ${cy-ry*.6}Q90 ${top-22} 100 ${top-26}Q110 ${top-22} 108 ${cy-ry*.6}Z" fill="${hc}"/>`;break;
+  case 8:hair=`<path d="${cap}" fill="${hc}"/><circle cx="100" cy="${top-14}" r="15" fill="${hc}"/><circle cx="100" cy="${top-14}" r="15" fill="none" stroke="${shade(hc,-.3)}" stroke-width="2"/>`;break;
+ }
+ const vb=o.crop==='head'?'26 18 148 152':'0 0 200 240';
+ const cls='bust'+(o.cls?' '+o.cls:'');
+ return `<svg class="${cls}" viewBox="${vb}" style="--d1:${dl(1)}s;--d2:${dl(3)}s;--d3:${dl(7)}s" aria-hidden="true"><g class="breath">${torso}<rect x="86" y="140" width="28" height="48" fill="${sk2}"/>${neckTop}<g class="head">${hairBack}${ear(-1)}${ear(1)}<path d="${facePath(L.face,rx,ry)}" fill="${skin}"/><path d="M${100-rx*.62} ${cy+ry*.38}q${rx*.2} ${ry*.18} ${rx*.4} ${ry*.08}M${100+rx*.62} ${cy+ry*.38}q-${rx*.2} ${ry*.18} -${rx*.4} ${ry*.08}" stroke="${sk2}" stroke-width="1.2" fill="none" opacity=".6"/>${brows}${eye(-1,0)}${eye(1,1)}${nose}<g class="mouth">${mouth}</g>${hair}</g></g></svg>`;
+}
+
+const LOOK_KEY='tcs-look'+(QS.get('tab')?'-t'+QS.get('tab'):'');
+function myLook(){let l=null;try{l=okLook(JSON.parse(LS.get(LOOK_KEY,'null')))}catch(e){}return l||randLook(PID)}
+function lookOf(pid){
+ if(pid===PID)return myLook();
+ const gp=G&&G.players&&G.players.find(p=>p.pid===pid);if(gp&&gp.look)return gp.look;
+ const hp=S.peers.find(x=>x.p&&x.p.pid===pid);if(hp&&hp.p.look)return okLook(hp.p.look);
+ return randLook(pid);
+}
+function faceSVG(pid,cls=''){return bustSVG(lookOf(pid),{crop:'head',cls:'face still '+cls})}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words=t=>String(t||'').trim().split(/\s+/).filter(Boolean);
 // stessa normalizzazione per tutte le risposte, umane e del Mimo
@@ -238,6 +393,56 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const actOf=r=>r<=2?'Risveglio':r<=5?'Studio':'Sostituzione';
+
+/* ---------- audio generativo ---------- */
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const AU={ctx:null,on:LS.get('tcs-snd','1')==='1',lvl:0,nT:0,hb:0,
+ start(){
+  if(this.ctx||!this.on)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const c=this.ctx=new C(),m=this.m=c.createGain();m.gain.value=.8;m.connect(c.destination);
+  const dl=this.fx=c.createDelay(1.5);dl.delayTime.value=.42;const fb=c.createGain();fb.gain.value=.38;const wet=c.createGain();wet.gain.value=.3;dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(m);
+  const f=this.flt=c.createBiquadFilter();f.type='lowpass';f.frequency.value=170;f.Q.value=7;
+  const dg=c.createGain();dg.gain.value=0;f.connect(dg);dg.connect(m);
+  [[55,'sawtooth',.16],[55*1.006,'sawtooth',.16],[82.2,'triangle',.1]].forEach(([fr,t,v])=>{const o=c.createOscillator();o.type=t;o.frequency.value=fr;const g=c.createGain();g.gain.value=v;o.connect(g);g.connect(f);o.start()});
+  const lfo=c.createOscillator();lfo.frequency.value=.07;const lg=c.createGain();lg.gain.value=60;lfo.connect(lg);lg.connect(f.frequency);lfo.start();
+  const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=500;bp.Q.value=.7;
+  const ng=this.ng=c.createGain();ng.gain.value=.01;ns.connect(bp);bp.connect(ng);ng.connect(m);ns.start();
+  dg.gain.setTargetAtTime(.22,c.currentTime,2);this.level(this.lvl);this.loop();
+ },
+ loop(){ // carillon: più cresce il Mimo, più è stonato e insistente
+  clearTimeout(this.nT);if(!this.ctx)return;
+  const sc=[0,3,5,7,10,12,15],n=sc[Math.floor(Math.random()*sc.length)],det=(Math.random()-.5)*(10+this.lvl*90);
+  const f=440*Math.pow(2,(n+3)/12);this.tone(f,det,.05,2.4,'sine',true);if(Math.random()<.3)this.tone(f*2,det*1.6,.02,1.6,'sine',true);
+  this.nT=setTimeout(()=>this.loop(),(2400+Math.random()*4200)*(1-this.lvl*.55));
+ },
+ tone(f,cents,vol,dur,type='sine',wet=false,when=0){
+  const c=this.ctx;if(!c)return null;const t=c.currentTime+Math.max(0,when);
+  const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=cents||0;
+  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(this.m);if(wet)g.connect(this.fx);o.start(t);o.stop(t+dur+.05);return o;
+ },
+ level(f){this.lvl=f;if(!this.ctx)return;const t=this.ctx.currentTime;this.flt.frequency.setTargetAtTime(160+f*650,t,1.5);this.ng.gain.setTargetAtTime(.01+f*.03,t,1.5)},
+ sfx(k){
+  const c=this.ctx;if(!c)return;const t=c.currentTime;
+  switch(k){
+   case 'tap':this.tone(1800,0,.025,.05,'square');break;
+   case 'tick':this.tone(1250,0,.04,.07,'sine');break;
+   case 'card':{const o=this.tone(120,0,.35,.35,'sine');o&&o.frequency.exponentialRampToValueAtTime(42,t+.3);this.tone(2300,0,.012,.5,'sine',true);break}
+   case 'send':this.tone(660,0,.07,.25,'triangle',true);this.tone(990,0,.05,.3,'triangle',true,.08);break;
+   case 'real':[523,659,784].forEach((f,i)=>this.tone(f,0,.08,1.2,'triangle',true,i*.09));break;
+   case 'mimo':{for(let i=0;i<14;i++)this.tone(80+Math.random()*900,Math.random()*1200,.045,.07,'square',false,i*.035);const o=this.tone(220,0,.1,1.6,'sawtooth',true,.5);o&&o.frequency.exponentialRampToValueAtTime(38,t+2.1);break}
+   case 'beat':this.tone(62,0,.5,.18,'sine');this.tone(57,0,.35,.2,'sine',false,.22);break;
+   case 'start':{const o=this.tone(95,0,.45,2.4,'sawtooth',true);o&&o.frequency.exponentialRampToValueAtTime(30,t+2.3);break}
+   case 'end':[392,370,349,311].forEach((f,i)=>this.tone(f,-i*12,.08,1.5,'triangle',true,i*.38));break;
+  }
+ },
+ heart(on){clearInterval(this.hb);this.hb=0;if(on&&this.ctx)this.hb=setInterval(()=>this.sfx('beat'),1100)},
+ toggle(){this.on=!this.on;LS.set('tcs-snd',this.on?'1':'0');if(this.on){if(this.ctx)this.ctx.resume();else this.start()}else{this.heart(false);if(this.ctx)this.ctx.suspend()}sndBtn()}
+};
+function sndBtn(){const b=$('snd');b.textContent='♪';b.classList.toggle('off',!AU.on);b.setAttribute('aria-label',AU.on?'Audio acceso':'Audio spento')}
+addEventListener('pointerdown',()=>{if(AU.on){if(!AU.ctx)AU.start();else if(AU.ctx.state==='suspended')AU.ctx.resume()}},{passive:true});
+function lightsFlash(){const l=$('lights');l.style.transition='none';l.style.opacity='1';void l.offsetWidth;l.style.transition='opacity .9s ease-out';l.style.opacity='0'}
 
 /* ---------- stato ---------- */
 const S={relay:null,code:null,host:false,peers:[],off:null,netT:0,joinT:0,bots:[],off2:null,
@@ -259,7 +464,7 @@ async function enter(code,host){
  if(!ok){$('eHome').textContent='Non riesco a caricare la connessione. Controlla internet.';return}
  Object.assign(S,{code,host,bots:[],view:'',myAns:{},myVote:{}});
  S.relay=makeRelay(code);
- S.relay.set({pid:PID,name,host:host||null,joined:Date.now()});
+ S.relay.set({pid:PID,name,host:host||null,joined:Date.now(),look:myLook()});
  S.off=S.relay.onPeers(p=>{S.peers=p;onPeers()});
  const q=new URLSearchParams(location.search);q.set('r',code);history.replaceState(null,'','?'+q.toString());
  $('lCode').textContent=code;show('sLobby');if(host)mimoCheck();
@@ -278,7 +483,7 @@ function humans(){
 }
 function lobbyList(){
  const hp=hostPeer(),bots=S.host?S.bots:((hp&&hp.p.bots)||[]);
- return humans().map(x=>({pid:x.p.pid,name:x.p.name,host:!!x.p.host,me:!!x.isMe})).concat(bots.map(b=>({pid:b.pid,name:b.name,bot:true})));
+ return humans().map(x=>({pid:x.p.pid,name:x.p.name,host:!!x.p.host,me:!!x.isMe,look:okLook(x.p.look)||randLook(x.p.pid)})).concat(bots.map(b=>({pid:b.pid,name:b.name,bot:true,look:randLook(b.pid)})));
 }
 function onPeers(){
  const hp=hostPeer();
@@ -290,7 +495,7 @@ function onPeers(){
 /* ---------- lobby ---------- */
 function renderLobby(){
  const list=lobbyList();
- $('lPlayers').innerHTML=list.map(x=>`<li>${faceSVG(x.pid)}<span class="nm">${esc(x.name)}</span>${x.host?'<span class="tag">host</span>':''}${x.bot?'<span class="tag bot">bot</span>':''}${x.me?'<span class="tag me">tu</span>':''}${x.bot&&S.host?`<button class="x" data-rm="${x.pid}" aria-label="Togli bot">×</button>`:''}</li>`).join('');
+ $('lPlayers').innerHTML=list.map(x=>`<li>${bustSVG(x.look,{crop:'head',cls:'face still'})}<span class="nm">${esc(x.name)}</span>${x.host?'<span class="tag">host</span>':''}${x.bot?'<span class="tag bot">bot</span>':''}${x.me?'<span class="tag me">tu</span>':''}${x.bot&&S.host?`<button class="x" data-rm="${x.pid}" aria-label="Togli bot">×</button>`:''}</li>`).join('');
  const n=list.length,hostThere=!!hostPeer();
  if(hostThere)clearTimeout(S.joinT);
  $('bStart').style.display=$('bBot').style.display=$('lMimo').style.display=S.host?'':'none';
@@ -347,7 +552,7 @@ function bankLine(g,used){return norm(pick(PROMPTS[g.pi][1].filter(t=>!used.has(
 function startGame(){
  const list=lobbyList();if(list.length<MIN_PLAYERS)return;
  hostReset();
- H.g={gid:Math.random().toString(36).slice(2,8),phase:'answer',round:0,total:ROUNDS,players:list.map(x=>({pid:x.pid,name:x.name,bot:!!x.bot})),scores:{},forma:0,turn:0,
+ H.g={gid:Math.random().toString(36).slice(2,8),phase:'answer',round:0,total:ROUNDS,players:list.map(x=>({pid:x.pid,name:x.name,bot:!!x.bot,look:x.look})),scores:{},forma:0,turn:0,
   prompt:'',pi:-1,ends:0,done:[],cards:[],target:null,pair:null,voted:[],res:null,hist:[]};
  H.g.players.forEach(p=>H.g.scores[p.pid]=0);
  startAnswer();
@@ -439,18 +644,21 @@ function tickUI(){
  if(!G||S.view==='lobby')return;
  const tot={answer:T_ANSWER,vote:T_VOTE,result:T_RESULT,reveal:Math.max(1,T_CARD*(G.cards||[]).length+2500*SPEED)}[G.phase]||1;
  const l=left();$('gBar').style.width=(G.phase==='end'?0:Math.min(100,l/tot*100))+'%';
- $('gTime').textContent=(G.phase==='answer'||G.phase==='vote')?Math.ceil(l/1000)+'s':'';
+ const sec=(G.phase==='answer'||G.phase==='vote')?Math.ceil(l/1000):0;
+ $('gTime').textContent=sec?sec+'s':'';
+ if(sec&&sec<=5&&sec!==S.lastSec&&!(G.phase==='answer'&&S.myAns[G.round])){AU.sfx('tick');if(sec<=3)buzz(8)}S.lastSec=sec;
  const hp=hostPeer();$('gBanner').innerHTML=(!S.host&&!hp&&Date.now()-S.hostSeen>6000)?'<div class="banner">L\u2019host si è disconnesso. Aspetta che rientri o esci.</div>':'';
 }
 function renderGame(g){
- G=g;if(S.gid!==g.gid){S.gid=g.gid;S.myAns={};S.myVote={};S.key=''}
+ G=g;if(S.gid!==g.gid){S.gid=g.gid;S.myAns={};S.myVote={};S.key='';AU.sfx('start')}
  if(S.view!=='game'){S.view='game';show('sGame')}
  const inGame=g.players.some(p=>p.pid===PID);
  $('gRound').textContent=g.round;$('gTotal').textContent=g.total;$('gAct').textContent=actOf(g.round);
- $('gForma').style.width=g.forma+'%';$('gFormaN').textContent=g.forma+'%';
+ $('gForma').style.width=g.forma+'%';$('gFormaN').textContent=g.forma+'%';AU.level(g.forma/100);
  const key=g.phase+':'+g.round;const st=$('gStage');
  if(!inGame){if(S.key!=='spect'){S.key='spect';st.innerHTML='<p class="big">Partita in corso.</p><p class="sub">Entrerai nella prossima.</p>'}return}
  const fresh=S.key!==key;S.key=key;
+ if(fresh){lightsFlash();AU.heart(g.phase==='vote');st.classList.remove('typing');window.scrollTo(0,0)}
  ({answer:vAnswer,reveal:vReveal,vote:vVote,result:vResult,end:vEnd}[g.phase]||(()=>{}))(g,st,fresh);
  tickUI();
 }
@@ -458,57 +666,84 @@ function lightsHTML(g,on){return `<div class="lights">${g.players.map(p=>`<span 
 function vAnswer(g,st,fresh){
  const sent=S.myAns[g.round];
  if(fresh){
-  st.innerHTML=`<p class="lbl">Rispondi come scriveresti in chat</p><p class="prompt">${esc(g.prompt)}</p>
-  <div id="aBox">${sent?'':`<textarea id="aT" maxlength="100" placeholder="scrivi qui…" autocomplete="off" autocapitalize="off"></textarea><p class="wc" id="aW">0/${MAX_WORDS} parole</p><button class="btn" id="aS" disabled>Invia</button>`}</div>
+  st.innerHTML=`<div class="spot" id="aMe">${bustSVG(myLook(),{cls:sent?'st-wait':''})}<span class="nameplate">${esc(myName()||'tu')}</span></div>
+  <p class="prompt">${esc(g.prompt)}</p>
+  <div id="aBox">${sent?'':`<textarea id="aT" maxlength="100" placeholder="rispondi come scriveresti in chat…" autocomplete="off" autocapitalize="off"></textarea><p class="wc" id="aW">0/${MAX_WORDS} parole</p><button class="btn" id="aS" disabled>Invia</button>`}</div>
   <p class="wait" id="aWait" style="${sent?'':'display:none'}">Risposta inviata. Aspetto gli altri…</p>
   <div class="spacer"></div><p class="lbl">Hanno risposto</p><div id="aL"></div>`;
-  if(!sent){const t=$('aT'),b=$('aS');
+  if(!sent){const t=$('aT'),b=$('aS'),me=()=>st.querySelector('#aMe .bust');
    const upd=()=>{const n=words(t.value).length;$('aW').textContent=`${n}/${MAX_WORDS} parole`;$('aW').style.color=n>MAX_WORDS?'var(--red)':'';b.disabled=!n||n>MAX_WORDS};
-   t.addEventListener('input',upd);t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!b.disabled)b.click()}});
-   b.onclick=()=>{const v=t.value.trim();if(!v)return;S.myAns[g.round]=v;S.relay.set({ans:{g:g.gid,r:g.round,t:v.slice(0,100)}});$('aBox').innerHTML='';$('aWait').style.display=''};
-   setTimeout(()=>t.focus(),50)}
+   t.addEventListener('input',upd);
+   t.addEventListener('focus',()=>{st.classList.add('typing');me().classList.add('st-think')});
+   t.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==t){st.classList.remove('typing');const m=me();m&&m.classList.remove('st-think')}},150)});
+   t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!b.disabled)b.click()}});
+   b.onclick=()=>{const v=t.value.trim();if(!v)return;S.myAns[g.round]=v;S.relay.set({ans:{g:g.gid,r:g.round,t:v.slice(0,100)}});
+    AU.sfx('send');buzz(15);$('aBox').innerHTML='';$('aWait').style.display='';st.classList.remove('typing');const m=me();m.classList.remove('st-think');m.classList.add('st-wait')};
+  }
  }
  $('aL').innerHTML=lightsHTML(g,g.done||[]);
 }
 function vReveal(g,st,fresh){
  if(!fresh)return;const dup=g.target;
- st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">Qualcuno compare due volte…</p><div class="cards">${g.cards.map((c,i)=>`<div class="card ${c.pid===dup?'dup':''}" style="animation-delay:${i*T_CARD/1000}s">${faceSVG(c.pid)}<div><div class="who">${esc(nameOf(c.pid))}</div><div class="txt">${esc(c.text)}</div></div></div>`).join('')}</div>`;
+ st.innerHTML=`<div class="spot dim">${bustSVG(myLook(),{cls:'st-wait'})}</div><p class="lbl">${esc(g.prompt)}</p><p class="big">Qualcuno compare due volte…</p><div class="cards">${g.cards.map((c,i)=>`<div class="card ${c.pid===dup?'dup':''}" style="animation-delay:${i*T_CARD/1000}s">${faceSVG(c.pid)}<div><div class="who">${esc(nameOf(c.pid))}</div><div class="txt">${esc(c.text)}</div></div></div>`).join('')}</div>`;
+ const sp=st.querySelector('.spot');sp.querySelector('.bust').style.height='96px';
+ g.cards.forEach((c,i)=>setTimeout(()=>{if(S.key===g.phase+':'+g.round)AU.sfx('card')},i*T_CARD));
 }
 function vVote(g,st,fresh){
- const me=PID===g.target,mine=S.myVote[g.round],c=id=>g.cards.find(x=>x.id===id);
+ const me=PID===g.target,mine=S.myVote[g.round],c=id=>g.cards.find(x=>x.id===id),L=lookOf(g.target);
  if(fresh){
   st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">${me?'Stanno votando su di te. Speriamo ti riconoscano.':`Chi è il vero ${esc(nameOf(g.target))}?`}</p>
-  <div class="pair">${g.pair.map(id=>`<button class="pick" data-c="${id}" ${me?'disabled':''}>${faceSVG(g.target)}<span class="txt">${esc(c(id).text)}</span></button>`).join('')}</div>
+  <div class="grid2">${g.pair.map(id=>`<button class="pk" data-c="${id}" ${me?'disabled':''}>${bustSVG(L)}<span class="txt">${esc(c(id).text)}</span></button>`).join('')}</div>
   <div class="spacer"></div><p class="lbl">Hanno votato</p><div id="vL"></div>`;
-  if(!me)st.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});st.querySelectorAll('.pick').forEach(x=>x.classList.toggle('sel',x===b))});
+  if(!me)st.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});AU.sfx('tap');buzz(12);st.querySelectorAll('.pk').forEach(x=>x.classList.toggle('sel',x===b))});
  }
- st.querySelectorAll('.pick').forEach(x=>x.classList.toggle('sel',x.dataset.c===mine));
+ st.querySelectorAll('.pk').forEach(x=>x.classList.toggle('sel',x.dataset.c===mine));
  $('vL').innerHTML=lightsHTML({players:g.players.filter(p=>p.pid!==g.target)},g.voted||[]);
 }
 function vResult(g,st,fresh){
  if(!fresh)return;const r=g.res;
  if(!r||r.skip){st.innerHTML='<p class="big">Nessuno ha risposto. Il Mimo resta a digiuno.</p>';return}
- const c=id=>g.cards.find(x=>x.id===id),tn=esc(nameOf(g.target));
+ const c=id=>g.cards.find(x=>x.id===id),tn=esc(nameOf(g.target)),L=lookOf(g.target);
  const who=id=>Object.keys(r.votes).filter(k=>r.votes[k]===id).map(k=>faceSVG(k)).join('');
- const box=(id,real)=>`<div class="pick ${real?'real':'mimo'}">${faceSVG(g.target)}<div style="flex:1"><span class="badge ${real?'real':'mimo'}">${real?'vero '+tn:'il Mimo'}</span><div class="txt">${esc(c(id).text)}</div><div class="voters">${who(id)}</div></div></div>`;
+ const box=(id,real)=>`<div class="pk ${real?'real':'mimo'}"><span class="badge ${real?'real':'mimo'}">${real?'vero '+tn:'il Mimo'}</span>${bustSVG(L,{cls:real?'':'st-wait'})}<span class="txt">${esc(c(id).text)}</span><div class="voters">${who(id)}</div></div>`;
+ const order=g.pair||[r.real,r.clone];
  const head=r.caught?`Smascherato. Il vero ${tn} è stato riconosciuto.`:r.fooled?`Il Mimo vi ha ingannati: sembrava più ${tn} di ${tn}.`:'Pareggio. Il Mimo resta nell\u2019ombra.';
  const d=Object.keys(r.delta).map(k=>`<div><span>${esc(nameOf(k))}</span><b>+${r.delta[k]}</b></div>`).join('');
  const myV=r.votes[PID],mine=PID===g.target?'':myV===r.real?'Hai indovinato.':myV?'Ci sei cascato.':'Non hai votato.';
- st.innerHTML=`<p class="big">${head}</p><div class="pair">${box(r.real,true)}${box(r.clone,false)}</div>
+ st.innerHTML=`<p class="big">${head}</p><div class="grid2">${order.map(id=>box(id,id===r.real)).join('')}</div>
  <p class="sub">${mine} Forma del Mimo ${r.fd>0?'+':''}${r.fd}%.${r.src==='bank'?' Il Mimo era distratto: ha improvvisato.':''}</p>${d?`<div class="deltas">${d}</div>`:''}`;
+ AU.sfx('mimo');if(r.caught)setTimeout(()=>AU.sfx('real'),900);buzz(r.fooled?[40,40,80]:20);
 }
 function vEnd(g,st,fresh){
- if(!fresh)return;const win=g.forma>=100;
+ if(!fresh)return;const win=g.forma>=100;AU.heart(false);AU.sfx(win?'mimo':'end');
  const rank=g.players.slice().sort((a,b)=>(g.scores[b.pid]||0)-(g.scores[a.pid]||0));
- st.innerHTML=`<h2>${win?'Il Mimo ha preso il vostro posto.':'Il Mimo non ce l\u2019ha fatta.'}</h2>
+ st.innerHTML=`<div class="spot">${bustSVG(win?lookOf(rank[rank.length-1].pid):myLook(),{cls:win?'st-think':''})}</div>
+ <h2>${win?'Il Mimo ha preso il vostro posto.':'Il Mimo non ce l\u2019ha fatta.'}</h2>
  <p class="sub">${win?'Da adesso scrive lui per voi.':`Forma finale ${g.forma}%. Vi conosce un po\u2019 meglio, però.`}</p>
- <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid)}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
+ <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid,win?'mimo-won':'')}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
  <div class="spacer"></div>${S.host?'<button class="btn" id="eL">Torna in lobby</button>':'<p class="wait">L\u2019host può riportarvi in lobby.</p>'}`;
  if(S.host)$('eL').onclick=backToLobby;
 }
 
+/* ---------- editor del personaggio ---------- */
+const ED_TABS=[['face','Viso'],['skin','Pelle'],['eyes','Occhi'],['nose','Naso'],['mouth','Bocca'],['ears','Orecchie'],['hair','Capelli'],['hairc','Colore capelli'],['top','Vestiti'],['topc','Colore vestiti']];
+const ED={look:null,tab:'face'};
+function homeBust(){$('hB').innerHTML=bustSVG(myLook())}
+function openEditor(){ED.look=myLook();ED.tab='face';show('sEdit');renderEditor()}
+function renderEditor(){
+ $('eP').innerHTML=bustSVG(ED.look);
+ $('eTabs').innerHTML=ED_TABS.map(([k,n])=>`<button data-t="${k}" class="${k===ED.tab?'on':''}">${n}</button>`).join('');
+ const k=ED.tab,full=k==='top'||k==='topc';
+ $('eOpts').innerHTML=Array.from({length:LOOK_PARTS[k]},(_,i)=>`<button data-i="${i}" class="${ED.look[k]===i?'on':''}" aria-label="${k} ${i+1}">${bustSVG({...ED.look,[k]:i},{crop:full?'':'head',cls:'still'})}</button>`).join('');
+}
+$('eTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;ED.tab=b.dataset.t;AU.sfx('tap');renderEditor();b.scrollIntoView({inline:'center',block:'nearest'})});
+$('eOpts').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;ED.look[ED.tab]=+b.dataset.i;AU.sfx('tap');buzz(8);renderEditor()});
+$('eRnd').onclick=()=>{ED.look=randLook(Math.random());AU.sfx('tap');renderEditor()};
+$('eOk').onclick=()=>{LS.set(LOOK_KEY,JSON.stringify(ED.look));homeBust();show('sHome');AU.sfx('send')};
+$('bEdit').onclick=openEditor;
+
 /* ---------- UI ---------- */
-$('iName').value=LS.get('tcs-name','');
+$('iName').value=LS.get('tcs-name','');homeBust();sndBtn();$('snd').onclick=()=>AU.toggle();
 $('iCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
 $('bCreate').onclick=()=>enter(newCode(),true);
 $('bJoin').onclick=()=>enter(($('iCode').value||'').trim().toUpperCase(),false);

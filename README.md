@@ -6,6 +6,8 @@ Party game da browser per 3-8 amici. Un'AI, il Mimo, impara durante la partita c
 
 Stato: **M3**, partita completa di 8 round con il Mimo AI. Più la partita va avanti, più risposte del bersaglio riceve il Mimo (Risveglio: solo il nome; Studio: le ultime 1-3 risposte; Sostituzione: tutte). Se il Worker non risponde, il clone pesca da una banca di frasi.
 
+Personaggi a busto personalizzabili (viso, pelle, occhi, naso, bocca, orecchie, capelli, vestiti), animati e con regia a luci tra le fasi. Musica e suoni generati dal browser (WebAudio), con tasto ♪ per spegnerli. Durante il voto il clone è identico al vero: si decide solo dalle risposte.
+
 ## Provare da soli
 
 - **Bot di prova**: in lobby l'host tocca *+ Aggiungi bot di prova*. I bot rispondono con frasi della banca e votano a caso. Tu + 2 bot = partita completa.

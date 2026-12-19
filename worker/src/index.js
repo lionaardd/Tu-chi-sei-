@@ -2,13 +2,16 @@
 // Gira sul piano Free di Cloudflare: superati i 10.000 neurons/giorno l'AI risponde con errore,
 // non con un addebito. In quel caso restituiamo text:null e il gioco usa il fallback.
 
-const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
+let MODEL = DEFAULT_MODEL; // si cambia da wrangler.toml (vars.MODEL)
+// modelli da confrontare con /compare (tutti usabili sul piano Free)
+export const CANDIDATES = ['@cf/google/gemma-4-26b-a4b-it', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/moonshotai/kimi-k2.5', '@cf/aisingapore/gemma-sea-lion-v4-27b-it', '@cf/qwen/qwen3-30b-a3b-fp8'];
 const TIMEOUT_MS = 20000;
 
 // Gemma 4 su Workers AI è un modello che "ragiona": senza limiti consuma tutti i token nel ragionamento
 // e la risposta resta vuota. Prima proviamo a spegnere il ragionamento; se la risposta è comunque vuota,
 // riproviamo lasciandogli abbastanza token per finire.
-export async function runMimo(ai, messages, temperature) {
+export async function runMimo(ai, messages, temperature, model = MODEL) {
   const tries = [
     { messages, temperature, max_completion_tokens: 120, chat_template_kwargs: { enable_thinking: false } },
     { messages, temperature, max_completion_tokens: 900 },
@@ -16,7 +19,7 @@ export async function runMimo(ai, messages, temperature) {
   let last = null, lastErr = null;
   for (const input of tries) {
     try {
-      const r = await ai.run(MODEL, input);
+      const r = await ai.run(model, input);
       last = r;
       if (pickText(r).trim()) return { r, mode: input.chat_template_kwargs ? 'no-thinking' : 'thinking' };
     } catch (e) { lastErr = e; }
@@ -31,6 +34,7 @@ Come si imita bene una persona:
 - Pensa prima a COSA risponderebbe {NAME}: gusti, carattere, opinioni, tipo di umorismo che emergono dalle sue risposte. Il contenuto conta più dello stile.
 - Non riciclare parole o frasi particolari delle sue risposte precedenti: chi la conosce nota subito il copia-incolla. Al massimo un suo intercalare, e solo se viene naturale.
 - Scrivi come in chat dal telefono: buttata lì, poco curata, spesso incompleta. Niente frasi ben costruite, niente elenchi, niente battute da comico, niente entusiasmo finto.
+- La risposta deve avere senso come risposta alla domanda e sembrare scritta da un umano vero: niente frasi strane, giochi di parole forzati o parole buttate lì a caso.
 - Rispetta lunghezza ed emoji indicate sotto: sono quelle che {NAME} usa davvero.
 - Siete adulti: parolacce, doppi sensi e umorismo pesante vanno bene se sono nel suo stile. Non fare il bravo ragazzo se {NAME} non lo è.
 
@@ -113,6 +117,39 @@ export default {
   async fetch(req, env) {
     const h = cors(req.headers.get('Origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { status: h ? 204 : 403, headers: h || {} });
+    if (env.MODEL) MODEL = env.MODEL;
+    if (req.method === 'GET' && new URL(req.url).pathname === '/compare') {
+      // Confronto modelli: stessi due scenari realistici su tutti i candidati, per scegliere ad occhio
+      const hist = [
+        { q: 'La tua scusa preferita per non uscire?', a: 'raga stasera nn ce la faccio sto morto' },
+        { q: 'Cosa compri in autogrill alle 2 di notte?', a: 'camogli e redbull classico' },
+        { q: 'Un red flag che ti fa scappare subito', a: 'chi non saluta il cameriere' },
+        { q: 'Il tuo piano se arrivano gli zombie?', a: 'mi chiudo in palestra tanto nn ci va nessuno' },
+        { q: 'Cosa diresti a te stesso di 15 anni?', a: 'smettila col gel fra' },
+      ];
+      const sc = [
+        { name: 'Pepsi', question: 'Il film che hai visto troppe volte?', history: hist, others: ['shrek 2 senza vergogna', 'il re leone', 'interstellar'], words: 4, emoji: false },
+        { name: 'Pepsi', question: 'Il posto più strano dove hai baciato qualcuno', history: hist, others: ['in ascensore', 'al cimitero non chiedete', 'ikea reparto letti'], words: 5, emoji: false },
+      ];
+      const only = new URL(req.url).searchParams.get('m');
+      const models = only ? [only] : CANDIDATES;
+      const rows = await Promise.all(models.map(async m => {
+        const out = await Promise.all(sc.map(async x => {
+          const t0 = Date.now();
+          try {
+            const { r } = await runMimo(env.AI, buildMessages({ ...x, maxWords: 12 }), 0.8, m);
+            return { t: finish(clean(pickText(r), x.name, 12), { emoji: x.emoji, words: x.words, maxWords: 12 }), ms: Date.now() - t0, n: r?.usage?.neurons };
+          } catch (e) { return { t: 'ERRORE: ' + String(e && e.message || e).slice(0, 120), ms: Date.now() - t0 }; }
+        }));
+        return { m, out };
+      }));
+      const e = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+      const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confronto Mimo</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;padding:14px;font-size:15px}h3{margin:18px 0 6px;font-size:14px;color:#d9b8a0}p{margin:4px 0}small{color:#888}.q{color:#888;font-size:13px}</style>
+<h2>Confronto Mimo</h2><p class="q">Pepsi ha risposto finora: ${hist.map(h => '"' + e(h.a) + '"').join(', ')}</p>
+${rows.map(r => `<h3>${e(r.m.replace('@cf/', ''))}</h3>${r.out.map((o, i) => `<p><span class="q">${e(sc[i].question)}</span><br><b>${e(o.t) || '(vuoto)'}</b> <small>${o.ms} ms${o.n ? ' · ' + o.n.toFixed(1) + ' neurons' : ''}</small></p>`).join('')}`).join('')}`;
+      return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
     if (req.method === 'GET' && new URL(req.url).pathname === '/debug') {
       // Diagnostica: prova una chiamata vera e mostra la risposta grezza del modello
       const messages = buildMessages({ name: 'Marco', question: 'Cosa faresti con 1 milione di euro?', history: ['boh tipo dormire 3 giorni', 'mia nonna sicuro 😂'], maxWords: 12 });

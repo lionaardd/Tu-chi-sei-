@@ -782,11 +782,11 @@ function styleOf(list){
 }
 function mimoContext(round,pid){
  const mem=H.mem[pid]||[],h=mem.slice(-8);
- if(round<=2)return{history:[],temperature:1.1};                 // Risveglio: sa solo il nome
+ if(round<=2)return{history:[],temperature:1.0};                 // Risveglio: sa solo il nome
  const st=styleOf(mem.map(x=>x.a))||{};
- if(round===3)return{history:h.slice(-1),temperature:1.0,...st};  // Studio: prime tracce
- if(round<=5)return{history:h.slice(-3),temperature:0.9,...st};
- return{history:h,temperature:0.85,...st};                       // Sostituzione: tutto
+ if(round===3)return{history:h.slice(-1),temperature:0.9,...st};  // Studio: prime tracce
+ if(round<=5)return{history:h.slice(-3),temperature:0.8,...st};
+ return{history:h,temperature:0.7,...st};                       // Sostituzione: tutto
 }
 function mimoAsk(round,pid,name,question,others){
  const ai={round,pid,text:null,done:false,src:'bank'};

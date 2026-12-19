@@ -4,7 +4,13 @@ Party game da browser per 3-8 amici. Un'AI, il Mimo, impara durante la partita c
 
 **Gioca:** https://lionaardd.github.io/Tu-chi-sei-/
 
-Stato: **M0**, lobby online (crea stanza, entra con codice o link, lista giocatori in tempo reale).
+Stato: **M2**, partita completa di 8 round con un clone "stupido" che pesca frasi da una banca (il Mimo AI arriva in M3).
+
+## Provare da soli
+
+- **Bot di prova**: in lobby l'host tocca *+ Aggiungi bot di prova*. I bot rispondono con frasi della banca e votano a caso. Tu + 2 bot = partita completa.
+- **Più schede**: aggiungi `?tab=1`, `?tab=2`… all'indirizzo e ogni scheda dello stesso browser conta come un giocatore diverso.
+- **Tempi veloci**: `?fast=1` accorcia tutti i timer (utile per i test).
 
 ## Struttura
 

@@ -76,9 +76,9 @@ const SYSTEM_CASA = `Stai giocando a un party game tra amici italiani adulti. Le
 
 Come ci si mimetizza:
 - Guarda le risposte degli altri a questa domanda: la tua deve stare in mezzo a loro, non sopra né sotto. Stesso registro, stessa voglia (o poca voglia) di rispondere, stesso tipo di umorismo.
-- Se due o più persone hanno dato la stessa risposta (lo stesso nome, la stessa scelta, la stessa idea), quella è la risposta del gruppo: dalla anche tu. Un impostore che risponde diverso da tutti si fa scoprire subito.
-- Però mai parola per parola: la tua risposta non può essere identica a nessun'altra. Stessa idea, parole tue (es. se due scrivono "pippo", tu puoi scrivere "pippo ovvio" o "sempre pippo").
-- Se invece le risposte sono tutte diverse, dai una risposta tua, credibile per questo gruppo, senza copiarne nessuna.
+- Di base dai una risposta tua: credibile per questo gruppo, ma con un'idea tua. Non devi copiare gli altri, devi solo sembrare uno di loro.
+- Eccezione: se quasi tutti hanno dato la stessa risposta (lo stesso nome, la stessa scelta), vuol dire che nel gruppo è "la risposta ovvia". Lì rispondere diverso ti fa scoprire: dai la stessa risposta anche tu, ma con parole tue (es. se quasi tutti scrivono "pippo", tu "sempre pippo").
+- La tua risposta non può mai essere identica parola per parola a un'altra.
 - Usa quello che sai del gruppo (gusti, carattere, cose dette nei round precedenti) per dire cose che uno di loro direbbe davvero.
 - Scrivi come in chat dal telefono: buttata lì, poco curata. Niente frasi ben costruite, niente battute da comico, niente entusiasmo finto, niente frasi strane o parole a caso.
 - Rispetta lunghezza ed emoji indicate sotto.
@@ -87,6 +87,17 @@ Come ci si mimetizza:
 Rispondi solo con il testo della risposta: niente virgolette, niente spiegazioni.`;
 
 export const normKey = t => String(t || '').toLowerCase().replace(EMOJI_RE, '').replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+
+// Parola su cui converge almeno il 60% delle risposte (min. 2): es. un nome che citano quasi tutti
+const STOP = new Set(['il','lo','la','i','gli','le','un','una','uno','di','a','da','in','con','su','per','tra','fra','e','o','ma','che','non','mi','ti','si','ci','è','sono','del','della','al','alla','tutto','tipo','boh','cazzo','quel','quella','quello','ne','so','sì','si','no']);
+export function consensus(others) {
+  const list = (Array.isArray(others) ? others : []).filter(Boolean);
+  if (list.length < 2) return null;
+  const cnt = {};
+  for (const a of list) for (const w of new Set(normKey(a).split(' ').filter(w => w.length > 2 && !STOP.has(w)))) cnt[w] = (cnt[w] || 0) + 1;
+  const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] >= 2 && best[1] / list.length >= 0.6 ? best[0] : null;
+}
 
 export function buildCasaMessages({ question, history = [], others = [], group = null, words = null, emoji = null, maxWords = 12 }) {
   let user = '';
@@ -101,6 +112,8 @@ export function buildCasaMessages({ question, history = [], others = [], group =
   if (h.length) user += `Risposte anonime del gruppo nei round precedenti:\n${h.join('\n')}\n\n`;
   const o = (Array.isArray(others) ? others : []).slice(0, 8).map(x => `- ${clip(x, 160)}`);
   if (o.length) user += `Le risposte degli altri a QUESTA domanda (la tua finirà in mezzo a queste):\n${o.join('\n')}\n\n`;
+  const cons = consensus(others);
+  user += cons ? `Nota: quasi tutti hanno risposto "${cons}". Qui conviene stare con il gruppo.\n\n` : (o.length ? `Nota: le risposte sono diverse tra loro, quindi dai una risposta tua.\n\n` : '');
   const w = parseInt(words) > 0 ? Math.min(maxWords, parseInt(words)) : 0;
   user += `Regole: ${w ? `circa ${w} ${w === 1 ? 'parola' : 'parole'} (mai più di ${Math.min(maxWords, w + 3)})` : `al massimo ${maxWords} parole`}; ${emoji === true ? 'metti una emoji, una sola' : emoji === false ? 'nessuna emoji' : 'emoji solo se il gruppo le usa'}.\n\n`;
   user += `Domanda: ${clip(question, 200)}\nLa tua risposta:`;

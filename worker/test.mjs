@@ -83,5 +83,10 @@ assert.equal((await r.json()).text, 'boh dipende'); assert.match(seen.messages[0
 let k = 0;
 r = await worker.fetch(post({ mode: 'casa', question: 'Chi è il più scemo?', others: ['pippo', 'Pippo!', 'leo'] }), env(async () => ({ response: ++k === 1 ? 'pippo' : 'sempre pippo' })));
 assert.equal((await r.json()).text, 'sempre pippo');
-assert.match(buildCasaMessages({ question: 'q' })[0].content, /dalla anche tu/);
+import('./src/index.js');
+const { consensus } = await import('./src/index.js');
+assert.equal(consensus(['quel babbo di Pippo', 'pippo', 'leo <3']), 'pippo');
+assert.equal(consensus(['dormo', 'gta tutto il giorno', 'che cazzo ne so']), null);
+assert.match(buildCasaMessages({ question: 'q', others: ['pippo', 'Pippo!', 'leo'] })[1].content, /quasi tutti hanno risposto "pippo"/);
+assert.match(buildCasaMessages({ question: 'q', others: ['dormo', 'gta'] })[1].content, /risposta tua/);
 console.log('Worker: tutti i test passati');

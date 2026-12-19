@@ -51,4 +51,9 @@ assert.equal(r.status, 200);
 r = await worker.fetch(post({ name: 'x' }), env(async () => ({ response: 'x' })));
 assert.equal(r.status, 400);
 
+// altre forme di risposta
+for (const shape of [{ response: { response: 'ciao' } }, { result: { response: 'ciao' } }, { output_text: 'ciao' }, { choices: [{ text: 'ciao' }] }, { output: [{ content: [{ type: 'output_text', text: 'ciao' }] }] }]) {
+  r = await worker.fetch(post(base), env(async () => shape));
+  assert.equal((await r.json()).text, 'ciao', JSON.stringify(shape));
+}
 console.log('Worker: tutti i test passati');

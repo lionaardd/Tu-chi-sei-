@@ -31,6 +31,22 @@ export function buildMessages({ name, question, history = [], profile = null, ma
   ];
 }
 
+// Estrae il testo dalle varie forme di risposta dei modelli Workers AI
+export function pickText(r) {
+  if (r == null) return '';
+  if (typeof r === 'string') return r;
+  if (typeof r.response === 'string') return r.response;
+  if (r.response && typeof r.response === 'object') return pickText(r.response);
+  if (r.result) return pickText(r.result);
+  if (typeof r.output_text === 'string') return r.output_text;
+  const c = r.choices?.[0];
+  if (c) return c.message?.content ?? c.text ?? '';
+  if (Array.isArray(r.output)) {
+    for (const o of r.output) for (const k of (o.content || [])) if (typeof k.text === 'string' && k.text.trim()) return k.text;
+  }
+  return '';
+}
+
 export function clean(text, name, maxWords) {
   let t = String(text ?? '').trim().split('\n').find(l => l.trim()) || '';
   const nm = String(name || '').trim();
@@ -52,6 +68,17 @@ export default {
   async fetch(req, env) {
     const h = cors(req.headers.get('Origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { status: h ? 204 : 403, headers: h || {} });
+    if (req.method === 'GET' && new URL(req.url).pathname === '/debug') {
+      // Diagnostica: prova una chiamata vera e mostra la risposta grezza del modello
+      const messages = buildMessages({ name: 'Marco', question: 'Cosa faresti con 1 milione di euro?', history: ['boh tipo dormire 3 giorni', 'mia nonna sicuro 😂'], maxWords: 12 });
+      const t0 = Date.now();
+      try {
+        const r = await env.AI.run(MODEL, { messages, max_tokens: 80, temperature: 0.9 });
+        return json({ ok: true, ms: Date.now() - t0, text: clean(pickText(r), 'Marco', 12), raw: r }, 200, {});
+      } catch (e) {
+        return json({ ok: false, ms: Date.now() - t0, error: String(e && e.message || e) }, 200, {});
+      }
+    }
     if (req.method === 'GET') return json({ ok: true, model: MODEL }, 200, h || {});
     if (req.method !== 'POST') return json({ error: 'method' }, 405, h || {});
     if (!h) return json({ error: 'origin' }, 403, {});
@@ -72,7 +99,7 @@ export default {
         env.AI.run(MODEL, { messages, max_tokens: 80, temperature }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS)),
       ]);
-      const out = r?.response ?? r?.choices?.[0]?.message?.content ?? '';
+      const out = pickText(r);
       const text = clean(out, body.name, maxWords);
       return json({ text: text || null, source: text ? 'ai' : 'empty' }, 200, h);
     } catch (e) {

@@ -788,6 +788,8 @@ function mimoContext(round,pid){
  if(round<=5)return{history:h.slice(-3),temperature:0.8,...st};
  return{history:h,temperature:0.7,...st};                       // Sostituzione: tutto
 }
+// richiesta finale (con il tono del gruppo): Sea-Lion, più naturale in chat; richiesta d'anticipo: Gemma 4, più economico
+const MIMO_FINAL='@cf/aisingapore/gemma-sea-lion-v4-27b-it',MIMO_EARLY='@cf/google/gemma-4-26b-a4b-it';
 function mimoAsk(round,pid,name,question,others){
  const ai={round,pid,text:null,done:false,src:'bank'};
  if(!MIMO_URL){ai.done=true;return ai}
@@ -796,7 +798,7 @@ function mimoAsk(round,pid,name,question,others){
  if(others&&others.length&&ctx.words==null){const st=styleOf(others);ctx.words=st.words;ctx.emoji=st.emoji} // nei primi round copia il tono del gruppo
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
  fetch(MIMO_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
-  body:JSON.stringify({name,question,maxWords:MAX_WORDS,others:others||[],...ctx})})
+  body:JSON.stringify({name,question,maxWords:MAX_WORDS,others:others||[],model:others?MIMO_FINAL:MIMO_EARLY,...ctx})})
   .then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.text==='string'&&j.text.trim()){ai.text=j.text;ai.src='ai'}})
   .catch(()=>{}).finally(()=>{clearTimeout(to);ai.done=true;H.dirty=true});
  return ai;

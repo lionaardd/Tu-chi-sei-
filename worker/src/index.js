@@ -179,7 +179,7 @@ ${rows.map(r => `<h3>${e(r.m.replace('@cf/', ''))}</h3>${r.out.map((o, i) => `<p
 
     try {
       const r = await Promise.race([
-        runMimo(env.AI, messages, temperature).then(x => x.r),
+        runMimo(env.AI, messages, temperature, CANDIDATES.includes(body.model) ? body.model : MODEL).then(x => x.r),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS)),
       ]);
       const out = pickText(r);

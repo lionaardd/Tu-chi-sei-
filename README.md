@@ -29,7 +29,7 @@ Settings → Pages → Build and deployment → **Deploy from a branch**, branch
 1. Cloudflare → My Profile → **API Tokens** → Create Token → template **Edit Cloudflare Workers**. Nei permessi aggiungi anche *Account → Workers AI → Edit*. Crea e copia il token.
 2. Cloudflare → Workers & Pages: copia l'**Account ID** (colonna a destra). Se è la prima volta, scegli anche il sottodominio `workers.dev`.
 3. GitHub → repo → Settings → Secrets and variables → Actions → New repository secret: `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
-4. GitHub → Actions → *Deploy Mimo* → Run workflow. Nel riepilogo trovi l'indirizzo del Mimo, da mettere in `MIMO_URL` dentro `index.html`.
+4. GitHub → Actions → *Deploy Mimo* → Run workflow. Nel riepilogo trovi l'indirizzo del Mimo (oggi `https://tu-chi-sei-mimo.nardog.workers.dev`, già impostato in `MIMO_URL` dentro `index.html`).
 
 Ogni modifica a `worker/` viene poi pubblicata da sola.
 

@@ -3,7 +3,27 @@
 // non con un addebito. In quel caso restituiamo text:null e il gioco usa il fallback.
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 20000;
+
+// Gemma 4 su Workers AI è un modello che "ragiona": senza limiti consuma tutti i token nel ragionamento
+// e la risposta resta vuota. Prima proviamo a spegnere il ragionamento; se la risposta è comunque vuota,
+// riproviamo lasciandogli abbastanza token per finire.
+export async function runMimo(ai, messages, temperature) {
+  const tries = [
+    { messages, temperature, max_completion_tokens: 120, chat_template_kwargs: { enable_thinking: false } },
+    { messages, temperature, max_completion_tokens: 900 },
+  ];
+  let last = null, lastErr = null;
+  for (const input of tries) {
+    try {
+      const r = await ai.run(MODEL, input);
+      last = r;
+      if (pickText(r).trim()) return { r, mode: input.chat_template_kwargs ? 'no-thinking' : 'thinking' };
+    } catch (e) { lastErr = e; }
+  }
+  if (!last && lastErr) throw lastErr;
+  return { r: last, mode: 'empty' };
+}
 
 const SYSTEM = `Sei un giocatore di un party game tra amici italiani. Devi rispondere ESATTAMENTE come scriverebbe la persona indicata: stesso lessico, lunghezza, errori, slang, emoji e punteggiatura.
 Dai priorità allo stile delle risposte recenti rispetto al profilo.
@@ -73,8 +93,8 @@ export default {
       const messages = buildMessages({ name: 'Marco', question: 'Cosa faresti con 1 milione di euro?', history: ['boh tipo dormire 3 giorni', 'mia nonna sicuro 😂'], maxWords: 12 });
       const t0 = Date.now();
       try {
-        const r = await env.AI.run(MODEL, { messages, max_tokens: 80, temperature: 0.9 });
-        return json({ ok: true, ms: Date.now() - t0, text: clean(pickText(r), 'Marco', 12), raw: r }, 200, {});
+        const { r, mode } = await runMimo(env.AI, messages, 0.9);
+        return json({ ok: true, ms: Date.now() - t0, mode, text: clean(pickText(r), 'Marco', 12), raw: r }, 200, {});
       } catch (e) {
         return json({ ok: false, ms: Date.now() - t0, error: String(e && e.message || e) }, 200, {});
       }
@@ -96,7 +116,7 @@ export default {
 
     try {
       const r = await Promise.race([
-        env.AI.run(MODEL, { messages, max_tokens: 80, temperature }),
+        runMimo(env.AI, messages, temperature).then(x => x.r),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS)),
       ]);
       const out = pickText(r);

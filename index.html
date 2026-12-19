@@ -330,7 +330,7 @@ function mimoContext(round,pid){
 function mimoAsk(round,pid,name,question){
  const ai={round,pid,text:null,done:false,src:'bank'};H.ai=ai;
  if(!MIMO_URL){ai.done=true;return ai}
- const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
  fetch(MIMO_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
   body:JSON.stringify({name,question,maxWords:MAX_WORDS,...mimoContext(round,pid)})})
   .then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.text==='string'&&j.text.trim()){ai.text=j.text;ai.src='ai'}})
@@ -376,9 +376,9 @@ function finishAnswer(){
  for(const p of present()){const a=answerOf(p);if(a)ans[p.pid]=norm(a)}
  const ids=Object.keys(ans).filter(k=>ans[k]);
  if(!ids.length){g.res={skip:true};g.phase='result';g.ends=Date.now()+4000;return hpub()}
- // il Mimo ha ancora un attimo per rispondere (max 4 s dopo la fine del tempo)
+ // il Mimo ha ancora un attimo per rispondere (max 8 s dopo la fine del tempo)
  const ai=H.ai;
- if(ai&&!ai.done&&ans[ai.pid]){if(!H.finishing){H.finishing=Date.now()}if(Date.now()-H.finishing<4000)return;}
+ if(ai&&!ai.done&&ans[ai.pid]){if(!H.finishing){H.finishing=Date.now()}if(Date.now()-H.finishing<8000)return;}
  H.finishing=false;
  for(const pid in ans)(H.mem[pid]=H.mem[pid]||[]).push(ans[pid]);
  const used=new Set(Object.values(ans));

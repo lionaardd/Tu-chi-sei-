@@ -56,4 +56,11 @@ for (const shape of [{ response: { response: 'ciao' } }, { result: { response: '
   r = await worker.fetch(post(base), env(async () => shape));
   assert.equal((await r.json()).text, 'ciao', JSON.stringify(shape));
 }
+// ragionamento che consuma tutto: primo tentativo vuoto, secondo con testo
+let calls = 0;
+r = await worker.fetch(post(base), env(async (m, input) => { calls++; return input.chat_template_kwargs ? { choices: [{ message: { content: '', reasoning_content: 'pensa...' } }] } : { choices: [{ message: { content: 'boh tipo una vespa' } }] }; }));
+assert.equal((await r.json()).text, 'boh tipo una vespa'); assert.equal(calls, 2);
+// parametro non supportato: il primo tentativo lancia, il secondo risponde
+r = await worker.fetch(post(base), env(async (m, input) => { if (input.chat_template_kwargs) throw new Error('bad param'); return { response: 'ok vado' }; }));
+assert.equal((await r.json()).text, 'ok vado');
 console.log('Worker: tutti i test passati');

@@ -1,5 +1,5 @@
 // Test locale del Worker con un'AI finta: node test.mjs
-import worker, { clean, buildMessages } from './src/index.js';
+import worker, { clean, buildMessages, finish } from './src/index.js';
 import assert from 'node:assert/strict';
 
 const env = (fn) => ({ ALLOWED_ORIGINS: 'https://lionaardd.github.io', AI: { run: fn } });
@@ -15,9 +15,18 @@ assert.equal(clean('\n\nprima riga\nseconda', 'X', 12), 'prima riga');
 
 // prompt
 const m = buildMessages({ ...base, profile: { style: 'niente maiuscole', samples: ['ciao raga'] }, maxWords: 8 });
-assert.match(m[0].content, /Mai più di 8 parole/);
+assert.match(m[1].content, /al massimo 8 parole/);
 assert.match(m[1].content, /Profilo di Marco/);
-assert.match(m[1].content, /- "boh tipo dormire 3 giorni"/);
+assert.match(m[1].content, /- boh tipo dormire 3 giorni/);
+assert.match(m[0].content, /farti passare per Marco/);
+const m2 = buildMessages({ name: 'Ada', question: 'Q?', history: [{ q: 'Pizza?', a: 'si cazzo' }], others: ['boh', 'mare'], words: 4, emoji: false });
+assert.match(m2[1].content, /D: Pizza\?\n  R: si cazzo/);
+assert.match(m2[1].content, /circa 4 parole \(mai più di 7\); nessuna emoji/);
+assert.match(m2[1].content, /tono del gruppo/);
+assert.match(buildMessages({ name: 'Ada', question: 'Q' })[1].content, /non sai ancora niente/);
+assert.equal(finish('ciao bello 😂🔥', { emoji: false }), 'ciao bello');
+assert.equal(finish('ciao 😂 bello 🔥', { emoji: true }), 'ciao 😂 bello');
+assert.equal(finish('a b c d e f g h i', { words: 3 }), 'a b c d e f');
 
 // risposta AI ok
 let seen;

@@ -25,31 +25,55 @@ export async function runMimo(ai, messages, temperature) {
   return { r: last, mode: 'empty' };
 }
 
-const SYSTEM = `Sei un giocatore di un party game tra amici italiani. Devi rispondere ESATTAMENTE come scriverebbe la persona indicata: stesso lessico, lunghezza, errori, slang, emoji e punteggiatura.
-Dai priorità allo stile delle risposte recenti rispetto al profilo.
-Siete tutti adulti: parolacce, doppi sensi e umorismo pesante vanno benissimo se è lo stile della persona. Non fare il bravo ragazzo se lei non lo è.
-Mai più di {N} parole. Niente spiegazioni, niente virgolette, niente nome davanti: solo la risposta.`;
+const SYSTEM = `Stai giocando a un party game tra amici italiani adulti. Devi farti passare per {NAME}: gli altri leggeranno la tua risposta accanto a quella vera di {NAME} e voteranno quale è falsa. Vinci se scelgono la tua.
+
+Come si imita bene una persona:
+- Pensa prima a COSA risponderebbe {NAME}: gusti, carattere, opinioni, tipo di umorismo che emergono dalle sue risposte. Il contenuto conta più dello stile.
+- Non riciclare parole o frasi particolari delle sue risposte precedenti: chi la conosce nota subito il copia-incolla. Al massimo un suo intercalare, e solo se viene naturale.
+- Scrivi come in chat dal telefono: buttata lì, poco curata, spesso incompleta. Niente frasi ben costruite, niente elenchi, niente battute da comico, niente entusiasmo finto.
+- Rispetta lunghezza ed emoji indicate sotto: sono quelle che {NAME} usa davvero.
+- Siete adulti: parolacce, doppi sensi e umorismo pesante vanno bene se sono nel suo stile. Non fare il bravo ragazzo se {NAME} non lo è.
+
+Rispondi solo con il testo della risposta: niente virgolette, niente nome davanti, niente spiegazioni.`;
 
 const clip = (s, n) => String(s ?? '').slice(0, n);
+const EMOJI_RE = /\p{Extended_Pictographic}(\u200d\p{Extended_Pictographic}|\ufe0f)*/gu;
 
-export function buildMessages({ name, question, history = [], profile = null, maxWords = 12 }) {
-  const nm = clip(name, 20);
-  let user = `Persona: ${nm}\n`;
+export function buildMessages({ name, question, history = [], others = [], profile = null, words = null, emoji = null, maxWords = 12 }) {
+  const nm = clip(name, 20).trim() || 'questa persona';
+  let user = '';
+  const h = (Array.isArray(history) ? history : []).slice(-8)
+    .map(x => typeof x === 'string' ? { a: x } : x).filter(x => x && x.a)
+    .map(x => x.q ? `- D: ${clip(x.q, 140)}\n  R: ${clip(x.a, 200)}` : `- ${clip(x.a, 200)}`);
+  if (h.length) user += `Cosa ha risposto ${nm} finora:\n${h.join('\n')}\n\n`;
+  else user += `Di ${nm} non sai ancora niente: rispondi come un ragazzo italiano qualunque in chat con gli amici, senza farti notare.\n\n`;
   if (profile && typeof profile === 'object') {
     const p = [];
     if (profile.style) p.push(`- Stile: ${clip(profile.style, 300)}`);
     if (profile.tastes) p.push(`- Gusti: ${clip(profile.tastes, 300)}`);
     if (Array.isArray(profile.samples) && profile.samples.length)
-      p.push(`- Campioni: ${profile.samples.slice(0, 3).map(s => `"${clip(s, 200)}"`).join(' / ')}`);
-    if (p.length) user += `Profilo di ${nm}:\n${p.join('\n')}\n`;
+      p.push(`- Altre frasi sue: ${profile.samples.slice(0, 3).map(s => clip(s, 200)).join(' / ')}`);
+    if (p.length) user += `Profilo di ${nm}:\n${p.join('\n')}\n\n`;
   }
-  const h = Array.isArray(history) ? history.slice(-8).map(s => `- "${clip(s, 200)}"`) : [];
-  if (h.length) user += `Risposte precedenti di ${nm}:\n${h.join('\n')}\n`;
-  user += `\nDomanda: "${clip(question, 200)}"\nRisposta di ${nm}:`;
+  const o = (Array.isArray(others) ? others : []).slice(0, 7).map(x => `- ${clip(x, 160)}`);
+  if (o.length) user += `Gli altri del gruppo a questa stessa domanda hanno risposto così (è il tono del gruppo, non copiarli):\n${o.join('\n')}\n\n`;
+  const w = parseInt(words) > 0 ? Math.min(maxWords, parseInt(words)) : 0;
+  user += `Regole per questa risposta: ${w ? `circa ${w} ${w === 1 ? 'parola' : 'parole'} (mai più di ${Math.min(maxWords, w + 3)})` : `al massimo ${maxWords} parole`}; ${emoji === true ? 'metti una emoji, una sola' : emoji === false ? 'nessuna emoji' : 'emoji solo se è nel suo stile'}.\n\n`;
+  user += `Domanda: ${clip(question, 200)}\nRisposta di ${nm}:`;
   return [
-    { role: 'system', content: SYSTEM.replace('{N}', String(maxWords)) },
+    { role: 'system', content: SYSTEM.replaceAll('{NAME}', nm) },
     { role: 'user', content: user },
   ];
+}
+
+// Rifinitura: toglie le emoji se non richieste e taglia le risposte troppo lunghe
+export function finish(text, { emoji = null, words = null, maxWords = 12 } = {}) {
+  let t = String(text || '');
+  if (emoji === false) t = t.replace(EMOJI_RE, ' ');
+  else if (emoji === true) { let n = 0; t = t.replace(EMOJI_RE, m => (++n > 1 ? ' ' : m)); }
+  t = t.replace(/\s+/g, ' ').trim();
+  const lim = Math.min(maxWords, (parseInt(words) || maxWords) + 3);
+  return t.split(' ').filter(Boolean).slice(0, lim).join(' ');
 }
 
 // Estrae il testo dalle varie forme di risposta dei modelli Workers AI
@@ -113,7 +137,8 @@ export default {
 
     const maxWords = Math.min(Math.max(parseInt(body.maxWords) || 12, 1), 30);
     const temperature = Math.min(Math.max(Number(body.temperature) || 0.9, 0.2), 1.5);
-    const messages = buildMessages({ ...body, maxWords });
+    const emoji = typeof body.emoji === 'boolean' ? body.emoji : null;
+    const messages = buildMessages({ ...body, emoji, maxWords });
 
     try {
       const r = await Promise.race([
@@ -121,7 +146,7 @@ export default {
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), TIMEOUT_MS)),
       ]);
       const out = pickText(r);
-      const text = clean(out, body.name, maxWords);
+      const text = finish(clean(out, body.name, maxWords), { emoji, words: body.words, maxWords });
       return json({ text: text || null, source: text ? 'ai' : 'empty' }, 200, h);
     } catch (e) {
       return json({ text: null, source: 'fallback', error: String(e && e.message || e).slice(0, 200) }, 200, h);

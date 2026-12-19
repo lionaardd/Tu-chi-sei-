@@ -516,7 +516,7 @@ $('bBot').onclick=()=>{
 };
 
 /* ---------- HOST: arbitro della partita ---------- */
-function hostReset(){H.timers.forEach(clearTimeout);Object.assign(H,{g:null,secret:null,botAns:{},botVote:{},timers:[],dirty:false,mem:{},ai:null,finishing:false})}
+function hostReset(){H.timers.forEach(clearTimeout);Object.assign(H,{g:null,secret:null,botAns:{},botVote:{},timers:[],dirty:false,mem:{},ai:null,ai2:null,finishing:false})}
 function hpub(){H.dirty=false;S.relay.set({g:JSON.parse(JSON.stringify(H.g))})}
 function later(ms,fn){H.timers.push(setTimeout(fn,ms))}
 function nextPrompt(){if(!H.deck.length)H.deck=shuffle(PROMPTS.map((_,i)=>i));return H.deck.pop()}
@@ -525,19 +525,29 @@ function present(){ // giocatori della partita ancora collegati (i bot ci sono s
 }
 function peerOf(pid){return humans().find(x=>x.p.pid===pid)}
 /* ---------- il Mimo: più round passano, più contesto riceve ---------- */
-function mimoContext(round,pid){
- const h=(H.mem[pid]||[]).slice(-8);
- if(round<=2)return{history:[],temperature:1.2};          // Risveglio: sa solo il nome
- if(round===3)return{history:h.slice(-1),temperature:1.0}; // Studio: prime tracce
- if(round<=5)return{history:h.slice(-3),temperature:0.9};
- return{history:h,temperature:0.8};                        // Sostituzione: tutto
+const EMO=/\p{Extended_Pictographic}/u;
+// Statistiche reali del bersaglio: il Mimo deve rispettare lunghezza ed emoji, non inventarle
+function styleOf(list){
+ if(!list.length)return null;
+ const lens=list.map(a=>words(a).length),emo=list.filter(a=>EMO.test(a)).length/list.length;
+ const L=pick(lens);return{words:Math.max(1,L+Math.round(rnd(-1,1))),emoji:Math.random()<emo};
 }
-function mimoAsk(round,pid,name,question){
- const ai={round,pid,text:null,done:false,src:'bank'};H.ai=ai;
+function mimoContext(round,pid){
+ const mem=H.mem[pid]||[],h=mem.slice(-8);
+ if(round<=2)return{history:[],temperature:1.1};                 // Risveglio: sa solo il nome
+ const st=styleOf(mem.map(x=>x.a))||{};
+ if(round===3)return{history:h.slice(-1),temperature:1.0,...st};  // Studio: prime tracce
+ if(round<=5)return{history:h.slice(-3),temperature:0.9,...st};
+ return{history:h,temperature:0.85,...st};                       // Sostituzione: tutto
+}
+function mimoAsk(round,pid,name,question,others){
+ const ai={round,pid,text:null,done:false,src:'bank'};
  if(!MIMO_URL){ai.done=true;return ai}
+ const ctx=mimoContext(round,pid);
+ if(others&&others.length&&ctx.words==null){const st=styleOf(others);ctx.words=st.words;ctx.emoji=st.emoji} // nei primi round copia il tono del gruppo
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
  fetch(MIMO_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
-  body:JSON.stringify({name,question,maxWords:MAX_WORDS,...mimoContext(round,pid)})})
+  body:JSON.stringify({name,question,maxWords:MAX_WORDS,others:others||[],...ctx})})
   .then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.text==='string'&&j.text.trim()){ai.text=j.text;ai.src='ai'}})
   .catch(()=>{}).finally(()=>{clearTimeout(to);ai.done=true;H.dirty=true});
  return ai;
@@ -563,7 +573,7 @@ function startAnswer(){
  // bersaglio scelto subito, così il Mimo lavora mentre voi scrivete
  const pres=new Set(present().map(p=>p.pid)),order=g.players.map(p=>p.pid);H.tgt=null;
  for(let k=0;k<order.length;k++){const c=order[(g.turn+k)%order.length];if(pres.has(c)){H.tgt=c;g.turn=(g.turn+k+1)%order.length;break}}
- H.ai=H.tgt?mimoAsk(g.round,H.tgt,g.players.find(p=>p.pid===H.tgt).name,g.prompt):null;
+ H.ai=H.tgt?mimoAsk(g.round,H.tgt,g.players.find(p=>p.pid===H.tgt).name,g.prompt):null;H.ai2=null;
  const bank=shuffle(PROMPTS[g.pi][1]);
  g.players.filter(p=>p.bot).forEach((b,i)=>later(rnd(3000,14000)*SPEED,()=>{if(H.g&&H.g.phase==='answer'&&H.g.round===g.round){H.botAns[b.pid]=bank[i%bank.length];H.dirty=true}}));
  hpub();
@@ -581,14 +591,19 @@ function finishAnswer(){
  for(const p of present()){const a=answerOf(p);if(a)ans[p.pid]=norm(a)}
  const ids=Object.keys(ans).filter(k=>ans[k]);
  if(!ids.length){g.res={skip:true};g.phase='result';g.ends=Date.now()+4000;return hpub()}
- // il Mimo ha ancora un attimo per rispondere (max 8 s dopo la fine del tempo)
+ // seconda richiesta al Mimo, ora che conosce il tono delle risposte degli altri (mai quella vera).
+ // Si aspetta al massimo 8 s; se non arriva si usa la prima richiesta, poi la banca di frasi.
  const ai=H.ai;
- if(ai&&!ai.done&&ans[ai.pid]){if(!H.finishing){H.finishing=Date.now()}if(Date.now()-H.finishing<8000)return;}
+ if(ai&&ans[ai.pid]){
+  if(!H.finishing){H.finishing=Date.now();H.ai2=mimoAsk(g.round,ai.pid,g.players.find(p=>p.pid===ai.pid).name,g.prompt,ids.filter(k=>k!==ai.pid).map(k=>ans[k]))}
+  const a2=H.ai2;if(Date.now()-H.finishing<8000&&a2&&!a2.done)return;
+  if(!ai.done&&!(a2&&a2.text)&&Date.now()-H.finishing<8000)return;
+ }
  H.finishing=false;
- for(const pid in ans)(H.mem[pid]=H.mem[pid]||[]).push(ans[pid]);
+ for(const pid in ans)(H.mem[pid]=H.mem[pid]||[]).push({q:g.prompt,a:ans[pid]});
  const used=new Set(Object.values(ans));
  let target,clone,src='bank';
- if(ai&&ans[ai.pid]){target=ai.pid;if(ai.text&&!used.has(norm(ai.text))){clone=norm(ai.text);src='ai'}}
+ if(ai&&ans[ai.pid]){target=ai.pid;const t=[H.ai2&&H.ai2.text,ai.text].find(x=>x&&!used.has(norm(x)));if(t){clone=norm(t);src='ai'}}
  else target=ids[Math.floor(Math.random()*ids.length)]; // il bersaglio non ha risposto: ne scelgo un altro
  if(!clone)clone=bankLine(g,used);
  H.src=src;

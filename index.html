@@ -155,6 +155,32 @@ input:focus,textarea:focus{border-color:var(--flesh)}
 .opts button.on{border-color:var(--flesh);box-shadow:0 0 0 1px var(--flesh) inset}
 .edprev .bust{height:230px}
 .ctr{text-align:center}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;font:inherit;font-size:13px;padding:10px 8px;text-align:left;cursor:pointer;line-height:1.35}
+.modes button b{display:block;font-size:15px;margin-bottom:2px}
+.modes button.on{border-color:var(--flesh);box-shadow:0 0 0 1px var(--flesh) inset}
+.modes button:disabled{cursor:default}
+.anon{display:flex;flex-direction:column;gap:10px}
+.ac{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--ink);font:inherit;cursor:pointer;opacity:0;animation:cardin .5s ease-out forwards}
+.ac .let{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Special Elite',serif;font-size:18px;color:var(--dim)}
+.ac .txt{flex:1;font-size:18px;line-height:1.35;word-break:break-word}
+.ac .n{font-size:13px;color:var(--dim);min-width:22px;text-align:right}
+.ac.mine{border-style:dashed}
+.ac.mine .let{color:var(--flesh);border-color:var(--flesh)}
+.ac.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.ac.top{border-color:var(--red)}
+.ac:disabled{cursor:default}
+.ac .vb{position:absolute}
+.mine-tag{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--flesh)}
+.reveal-big{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.reveal-big .bust{height:200px}
+.reveal-big.mimo .bust{animation:melt 2.4s ease-in .8s forwards}
+.diary{display:flex;flex-direction:column;gap:14px}
+.diary .q{font-size:12px;color:var(--dim);letter-spacing:1px;text-transform:uppercase}
+.diary .a{display:flex;gap:8px;font-size:15px;line-height:1.35;padding:3px 0}
+.diary .a b{flex:none;min-width:70px;font-weight:600}
+.diary .a.mimo{color:var(--red)}
+.diary .a.ban{text-decoration:line-through;text-decoration-color:var(--dim)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:20px;font:inherit;font-size:16px;padding:9px 14px;cursor:pointer}
 .chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -184,7 +210,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <div class="row"><input id="iCode" class="code-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODICE"><button class="btn ghost" id="bJoin" style="flex:.7">Entra</button></div>
  <p class="err" id="eHome"></p>
  <div class="spacer"></div>
- <p class="foot">v0.5 · calibrazione e 240 domande</p>
+ <p class="foot">v0.6 · modalità Casa</p>
 </section>
 
 <section class="scr" id="sEdit">
@@ -213,6 +239,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <label>Giocatori</label>
  <ul class="players" id="lPlayers"></ul>
  <button class="btn ghost small" id="bBot">+ Aggiungi bot di prova</button>
+ <div id="lMode"></div>
  <p class="sub" id="lHint"></p>
  <p class="status" id="lMimo" style="display:none"></p>
  <div class="spacer"></div>
@@ -693,7 +720,7 @@ addEventListener('pointerdown',()=>{if(AU.on){if(!AU.ctx)AU.start();else if(AU.c
 function lightsFlash(){const l=$('lights');l.style.transition='none';l.style.opacity='1';void l.offsetWidth;l.style.transition='opacity .9s ease-out';l.style.opacity='0'}
 
 /* ---------- stato ---------- */
-const S={relay:null,code:null,host:false,peers:[],off:null,netT:0,joinT:0,bots:[],off2:null,
+const S={mode:'casa',relay:null,code:null,host:false,peers:[],off:null,netT:0,joinT:0,bots:[],off2:null,
  view:'',myAns:{},myVote:{},clock:0,hostSeen:0};
 const H={g:null,secret:null,botAns:{},botVote:{},timers:[],deck:[],tick:0,dirty:false,mem:{},ai:null,finishing:false};
 
@@ -712,7 +739,7 @@ async function enter(code,host){
  if(!ok){$('eHome').textContent='Non riesco a caricare la connessione. Controlla internet.';return}
  Object.assign(S,{code,host,bots:[],view:'',myAns:{},myVote:{}});
  S.relay=makeRelay(code);
- S.relay.set({pid:PID,name,host:host||null,joined:Date.now(),look:myLook(),prof:myProf()});
+ S.relay.set({pid:PID,name,host:host||null,joined:Date.now(),look:myLook(),prof:myProf(),mode:host?S.mode:null});
  S.off=S.relay.onPeers(p=>{S.peers=p;onPeers()});
  const q=new URLSearchParams(location.search);q.set('r',code);history.replaceState(null,'','?'+q.toString());
  $('lCode').textContent=code;show('sLobby');if(host)mimoCheck();
@@ -749,6 +776,8 @@ function renderLobby(){
  $('bStart').style.display=$('bBot').style.display=$('lMimo').style.display=S.host?'':'none';
  $('bBot').disabled=n>=MAX_PLAYERS;
  $('bStart').disabled=!(S.host&&n>=MIN_PLAYERS&&n<=MAX_PLAYERS);
+ const hp2=hostPeer(),mode=S.host?S.mode:((hp2&&hp2.p.mode)||'casa');
+ $('lMode').innerHTML=`<div class="modes"><button data-mode="casa" class="${mode==='casa'?'on':''}" ${S.host?'':'disabled'}><b>Casa</b>Risposte anonime. Trovate il Mimo e non fatelo entrare.</button><button data-mode="sosia" class="${mode==='sosia'?'on':''}" ${S.host?'':'disabled'}><b>Sosia</b>Due risposte con lo stesso nome. Qual è quella vera?</button></div>`;
  $('lHint').textContent=!hostThere?'Aspetto l\u2019host…':S.host?(n<MIN_PLAYERS?`Servono almeno ${MIN_PLAYERS} giocatori (ora ${n}). Puoi aggiungere bot di prova.`:'Pronti.'):'Aspetta che l\u2019host faccia partire la partita.';
 }
 function renderNet(){
@@ -756,6 +785,7 @@ function renderNet(){
  $('lDot').classList.toggle('ok',k>0);
  $('lNet').textContent=k>0?`connesso (${k}/${S.relay.total} server)`:'server non raggiungibili, riprovo…';
 }
+$('lMode').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||!S.host)return;S.mode=b.dataset.mode;S.relay.set({mode:S.mode});AU.sfx('tap');renderLobby()});
 $('lPlayers').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b||!S.host)return;S.bots=S.bots.filter(x=>x.pid!==b.dataset.rm);S.relay.set({bots:S.bots});renderLobby()});
 $('bBot').onclick=()=>{
  if(!S.host)return;const used=new Set(lobbyList().map(x=>x.name));
@@ -812,6 +842,7 @@ function mimoCheck(){
 function bankLine(g,used){return norm(pick(bankOf(g.pi).filter(t=>!used.has(norm(t))))||'boh')}
 function startGame(){
  const list=lobbyList();if(list.length<MIN_PLAYERS)return;
+ if(S.mode==='casa')return startGameCasa(list);
  hostReset();
  H.g={gid:Math.random().toString(36).slice(2,8),phase:'answer',round:0,total:ROUNDS,players:list.map(x=>({pid:x.pid,name:x.name,bot:!!x.bot,look:x.look})),scores:{},forma:0,turn:0,
   prompt:'',pi:-1,ends:0,done:[],cards:[],target:null,pair:null,voted:[],res:null,hist:[]};
@@ -886,7 +917,7 @@ function finishVote(){
  hpub();
 }
 function hostTick(){
- const g=H.g;if(!S.host||!g)return;const now=Date.now();
+ const g=H.g;if(!S.host||!g)return;if(g.mode==='casa')return hostTickC();const now=Date.now();
  if(g.phase==='answer'){
   const pres=present(),done=pres.filter(p=>answerOf(p)).map(p=>p.pid);
   if(done.join()!==g.done.join()){g.done=done;H.dirty=true}
@@ -903,15 +934,136 @@ function hostTick(){
 }
 function backToLobby(){hostReset();S.relay.set({g:null});S.view='';onPeers()}
 
+/* ---------- MODALITÀ CASA: impostore anonimo ---------- */
+const T_ASK=45000*SPEED,T_VOTEC=30000*SPEED,MAX_EVENTS=2,EVENT_P=0.3;
+function setPhase(g,ph,ms){g.phase=ph;g.dur=ms;g.ends=ms?Date.now()+ms:0}
+function aliveC(){const out=new Set(H.g.out);return present().filter(p=>!out.has(p.pid))}
+function ghostsC(){const out=new Set(H.g.out);return present().filter(p=>out.has(p.pid)&&!p.bot)}
+// calibrazioni di tutti, mescolate e senza nomi: dicono al Mimo com'è il gruppo, senza frasi da copiare
+function groupProfile(){
+ const profs=Object.values(H.prof||{});if(!profs.length)return null;
+ const cnt={};profs.forEach(p=>Object.keys(p.tastes||{}).forEach(i=>{const t=TASTES[i];if(t){const v=t[p.tastes[i]];cnt[v]=(cnt[v]||0)+1}}));
+ const tastes=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]).join(', ');
+ const em=profs.filter(p=>Array.isArray(p.emoji)),laughs=[...new Set(profs.map(p=>p.laugh).filter(l=>l&&l!=='non rido, sono serio'))];
+ const style=[em.length?`${em.filter(p=>p.emoji.length).length} su ${em.length} usano emoji`:'',laughs.length?`ridono con ${laughs.join(', ')}`:''].filter(Boolean).join('; ');
+ const samples=shuffle(profs.flatMap(p=>['s1','s2','s3'].map(k=>p[k]).filter(Boolean))).slice(0,6);
+ return{tastes,style,samples};
+}
+function casaAsk(question,others){
+ const ai={text:null,done:false};if(!MIMO_URL){ai.done=true;return ai}
+ const hist=H.clog.flatMap(r=>r.cards.filter(c=>c.pid!=='mimo').map(c=>({q:r.q,a:c.text})));
+ const st=styleOf(others&&others.length?others:hist.slice(-12).map(x=>x.a))||{};
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
+ fetch(MIMO_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,
+  body:JSON.stringify({mode:'casa',question,others:others||[],history:hist,group:groupProfile(),words:st.words,emoji:st.emoji,temperature:0.8,maxWords:MAX_WORDS,model:others?MIMO_FINAL:MIMO_EARLY})})
+  .then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.text==='string'&&j.text.trim())ai.text=j.text})
+  .catch(()=>{}).finally(()=>{clearTimeout(to);ai.done=true;H.dirty=true});
+ return ai;
+}
+function startGameCasa(list){
+ hostReset();
+ H.g={gid:Math.random().toString(36).slice(2,8),mode:'casa',phase:'answer',round:0,total:ROUNDS,players:list.map(x=>({pid:x.pid,name:x.name,bot:!!x.bot,look:x.look})),
+  out:[],scores:{},prompt:'',custom:false,asker:null,events:0,ends:0,dur:0,done:[],cards:[],voted:[],res:null,winner:null,log:null,mimoLook:randLook('mimo'+Math.random())};
+ H.g.players.forEach(p=>H.g.scores[p.pid]=0);
+ H.prof={};for(const x of humans())if(x.p.prof)H.prof[x.p.pid]=x.p.prof;
+ H.clog=[];startRoundC();
+}
+function startRoundC(){
+ const g=H.g;g.round++;Object.assign(g,{asker:null,done:[],cards:[],voted:[],res:null,custom:false});H.botAns={};H.botVote={};H.cards=null;
+ if(g.round>=2&&g.events<MAX_EVENTS&&(H.forceEvent&&g.round===2||Math.random()<EVENT_P)){
+  const hs=aliveC().filter(p=>!p.bot);
+  if(hs.length){g.asker=pick(hs).pid;g.events++;g.prompt='';setPhase(g,'ask',T_ASK);return hpub()}
+ }
+ startAnswerC(null);
+}
+function askOf(pid){const x=peerOf(pid);const a=x&&x.p.askq;return a&&a.g===H.g.gid&&a.r===H.g.round&&typeof a.t==='string'&&a.t.trim()?a.t.trim().slice(0,140):null}
+function startAnswerC(q){
+ const g=H.g;
+ if(q){g.pi=-1;g.custom=true}else{g.pi=nextPrompt();q=PROMPTS[g.pi][0];g.custom=false}
+ g.prompt=q;g.done=[];setPhase(g,'answer',T_ANSWER);H.finishing=false;H.ai2=null;H.ai=casaAsk(q,null);
+ const bank=shuffle(g.pi>=0?bankOf(g.pi):GENERIC);
+ aliveC().filter(p=>p.bot).forEach((b,i)=>later(rnd(3000,14000)*SPEED,()=>{if(H.g&&H.g.phase==='answer'&&H.g.round===g.round){H.botAns[b.pid]=bank[i%bank.length];H.dirty=true}}));
+ hpub();
+}
+function finishAnswerC(){
+ const g=H.g,ans={};
+ for(const p of aliveC()){const a=answerOf(p);if(a)ans[p.pid]=norm(a)}
+ const ids=Object.keys(ans).filter(k=>ans[k]);
+ if(!ids.length){g.res={skip:true};setPhase(g,'result',4000);return hpub()}
+ // il Mimo scrive per ultimo: legge le risposte di questo round e si mette in mezzo
+ if(!H.finishing){H.finishing=Date.now();H.ai2=casaAsk(g.prompt,shuffle(ids.map(k=>ans[k])))}
+ const a2=H.ai2,waited=Date.now()-H.finishing;
+ if(waited<8000&&a2&&!a2.done)return;
+ if(waited<8000&&!(a2&&a2.text)&&H.ai&&!H.ai.done)return;
+ H.finishing=false;
+ const used=new Set(Object.values(ans));
+ let t=[a2&&a2.text,H.ai&&H.ai.text].find(x=>x&&!used.has(norm(x)));
+ H.src=t?'ai':'bank';
+ t=t?norm(t):norm(pick(GENERIC.filter(x=>!used.has(norm(x))))||'boh');
+ let n=0;const id=()=>'c'+(++n)+Math.random().toString(36).slice(2,5);
+ H.cards=shuffle(ids.map(pid=>({id:id(),pid,text:ans[pid]})).concat([{id:id(),pid:'mimo',text:t}]));
+ H.clog.push({r:g.round,q:g.prompt,cards:H.cards});
+ g.cards=H.cards.map(c=>({id:c.id,text:c.text}));
+ setPhase(g,'reveal',T_CARD*g.cards.length+2500*SPEED);
+ hpub();
+}
+function startVoteC(){
+ const g=H.g;g.voted=[];setPhase(g,'vote',T_VOTEC);
+ aliveC().filter(p=>p.bot).forEach(b=>later(rnd(2500,10000)*SPEED,()=>{if(H.g&&H.g.phase==='vote'&&H.g.round===g.round){const own=H.cards.find(c=>c.pid===b.pid);H.botVote[b.pid]=pick(H.cards.filter(c=>c!==own)).id;H.dirty=true}}));
+ hpub();
+}
+function voteOfC(p){
+ if(p.bot)return H.botVote[p.pid]||null;
+ const x=peerOf(p.pid);const v=x&&x.p.vote;const own=H.cards&&H.cards.find(c=>c.pid===p.pid);
+ return v&&v.g===H.g.gid&&v.r===H.g.round&&H.cards&&H.cards.some(c=>c.id===v.c)&&!(own&&own.id===v.c)?v.c:null;
+}
+function finishVoteC(){
+ const g=H.g,counts={},votes={},bets={},delta={},trial=g.round===1;
+ const mimo=H.cards.find(c=>c.pid==='mimo');
+ for(const p of aliveC()){const v=voteOfC(p);if(!v)continue;votes[p.pid]=v;counts[v]=(counts[v]||0)+1;delta[p.pid]=v===mimo.id?100:-25}
+ for(const p of ghostsC()){const v=voteOfC(p);if(!v)continue;bets[p.pid]=v;if(v===mimo.id)delta[p.pid]=100}
+ for(const k in delta)g.scores[k]=(g.scores[k]||0)+delta[k];
+ const max=Math.max(0,...Object.values(counts)),tops=Object.keys(counts).filter(k=>counts[k]===max);
+ let banned=null;
+ if(!trial&&max>0&&tops.length===1){const c=H.cards.find(x=>x.id===tops[0]);banned={card:c.id,pid:c.pid,mimo:c.pid==='mimo'};
+  if(banned.mimo)g.winner='umani';else g.out.push(c.pid)}
+ if(!g.winner){const inside=g.players.filter(p=>!g.out.includes(p.pid)).length;if(inside<=2)g.winner='mimo'}
+ g.res={counts,delta,trial,banned,top:max>0&&tops.length===1?tops[0]:null,tie:!trial&&max>0&&tops.length>1,none:max===0,src:H.src};
+ setPhase(g,'result',T_RESULT+(banned?3000*SPEED:0));
+ hpub();
+}
+function endC(){
+ const g=H.g;if(!g.winner)g.winner='mimo';
+ g.log=H.clog.map(r=>({r:r.r,q:r.q,cards:r.cards.map(c=>({pid:c.pid,text:c.text}))}));
+ setPhase(g,'end',0);hpub();
+}
+function hostTickC(){
+ const g=H.g,now=Date.now();
+ if(g.phase==='ask'){const q=askOf(g.asker);if(q||now>=g.ends||!present().some(p=>p.pid===g.asker))return startAnswerC(q)}
+ else if(g.phase==='answer'){
+  const al=aliveC(),done=al.filter(p=>answerOf(p)).map(p=>p.pid);
+  if(done.join()!==g.done.join()){g.done=done;H.dirty=true}
+  if(now>=g.ends||(al.length&&done.length===al.length))return finishAnswerC();
+ }else if(g.phase==='reveal'){if(now>=g.ends)return startVoteC()}
+ else if(g.phase==='vote'){
+  const al=aliveC(),voted=al.filter(p=>voteOfC(p)).map(p=>p.pid);
+  if(voted.join()!==g.voted.join()){g.voted=voted;H.dirty=true}
+  if(now>=g.ends||(al.length&&voted.length===al.length))return finishVoteC();
+ }else if(g.phase==='result'){
+  if(now>=g.ends){if(g.winner||g.round>=g.total)return endC();return startRoundC()}
+ }
+ if(H.dirty)hpub();
+}
+
 /* ---------- vista partita (tutti) ---------- */
 let G=null;
 const nameOf=pid=>{const p=G&&G.players.find(x=>x.pid===pid);return p?p.name:'?'};
 function left(){return G&&G.ends?Math.max(0,G.ends-(Date.now()+S.clock)):0}
 function tickUI(){
  if(!G||S.view==='lobby')return;
- const tot={answer:T_ANSWER,vote:T_VOTE,result:T_RESULT,reveal:Math.max(1,T_CARD*(G.cards||[]).length+2500*SPEED)}[G.phase]||1;
+ const tot=G.dur||{answer:T_ANSWER,vote:T_VOTE,result:T_RESULT,reveal:Math.max(1,T_CARD*(G.cards||[]).length+2500*SPEED)}[G.phase]||1;
  const l=left();$('gBar').style.width=(G.phase==='end'?0:Math.min(100,l/tot*100))+'%';
- const sec=(G.phase==='answer'||G.phase==='vote')?Math.ceil(l/1000):0;
+ const sec=(G.phase==='answer'||G.phase==='vote'||G.phase==='ask')?Math.ceil(l/1000):0;
  $('gTime').textContent=sec?sec+'s':'';
  if(sec&&sec<=5&&sec!==S.lastSec&&!(G.phase==='answer'&&S.myAns[G.round])){AU.sfx('tick');if(sec<=3)buzz(8)}S.lastSec=sec;
  const hp=hostPeer();$('gBanner').innerHTML=(!S.host&&!hp&&Date.now()-S.hostSeen>6000)?'<div class="banner">L\u2019host si è disconnesso. Aspetta che rientri o esci.</div>':'';
@@ -921,12 +1073,15 @@ function renderGame(g){
  if(S.view!=='game'){S.view='game';show('sGame')}
  const inGame=g.players.some(p=>p.pid===PID);
  $('gRound').textContent=g.round;$('gTotal').textContent=g.total;$('gAct').textContent=actOf(g.round);
- $('gForma').style.width=g.forma+'%';$('gFormaN').textContent=g.forma+'%';AU.level(g.forma/100);
+ const casa=g.mode==='casa';document.querySelector('.forma').style.display=casa?'none':'';
+ if(casa){$('gAct').textContent=`In casa: ${g.players.length-g.out.length+(g.winner==='umani'?0:1)}`;AU.level(Math.min(1,g.round/g.total))}
+ else{$('gForma').style.width=g.forma+'%';$('gFormaN').textContent=g.forma+'%';AU.level(g.forma/100)}
  const key=g.phase+':'+g.round;const st=$('gStage');
  if(!inGame){if(S.key!=='spect'){S.key='spect';st.innerHTML='<p class="big">Partita in corso.</p><p class="sub">Entrerai nella prossima.</p>'}return}
  const fresh=S.key!==key;S.key=key;
  if(fresh){lightsFlash();AU.heart(g.phase==='vote');st.classList.remove('typing');window.scrollTo(0,0)}
- ({answer:vAnswer,reveal:vReveal,vote:vVote,result:vResult,end:vEnd}[g.phase]||(()=>{}))(g,st,fresh);
+ const V=g.mode==='casa'?{ask:vAskC,answer:vAnswerC,reveal:vRevealC,vote:vVoteC,result:vResultC,end:vEndC}:{answer:vAnswer,reveal:vReveal,vote:vVote,result:vResult,end:vEnd};
+ (V[g.phase]||(()=>{}))(g,st,fresh);
  tickUI();
 }
 function lightsHTML(g,on){return `<div class="lights">${g.players.map(p=>`<span class="${on.includes(p.pid)?'':'off'}" data-l="${p.pid}">${faceSVG(p.pid)}${esc(p.name)}</span>`).join('')}</div>`}
@@ -991,6 +1146,74 @@ function vEnd(g,st,fresh){
  <p class="sub">${win?'Da adesso scrive lui per voi.':`Forma finale ${g.forma}%. Vi conosce un po\u2019 meglio, però.`}</p>
  <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid,win?'mimo-won':'')}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
  <div class="spacer"></div>${S.host?'<button class="btn" id="eL">Torna in lobby</button>':'<p class="wait">L\u2019host può riportarvi in lobby.</p>'}`;
+ if(S.host)$('eL').onclick=backToLobby;
+}
+
+/* ---------- viste modalità Casa ---------- */
+const LET='ABCDEFGHIJ';
+const isOut=g=>g.out&&g.out.includes(PID);
+const myCard=g=>{const a=S.myAns[g.round];if(!a)return null;const t=norm(a);const c=g.cards.find(x=>x.text===t);return c?c.id:null};
+const nameOrMimo=pid=>pid==='mimo'?'il Mimo':nameOf(pid);
+function insideC(g){return g.players.filter(p=>!g.out.includes(p.pid))}
+function vAskC(g,st,fresh){
+ if(!fresh)return;const me=g.asker===PID;
+ if(me){
+  st.innerHTML=`<div class="spot">${bustSVG(myLook(),{cls:'st-think'})}</div><p class="lbl">Round evento</p><p class="prompt">Tocca a te: scrivi la domanda per tutti.</p>
+  <p class="sub">Meglio se è una cosa che il gruppo sa e un estraneo no. Rispondi anche tu dopo.</p>
+  <div id="qBox"><textarea id="qT" maxlength="140" placeholder="es. cosa è successo a capodanno da Luca?" autocomplete="off"></textarea><button class="btn" id="qS" disabled>Manda la domanda</button></div>`;
+  const t=$('qT'),b=$('qS');t.addEventListener('input',()=>{b.disabled=t.value.trim().length<5});setTimeout(()=>t.focus(),60);
+  b.onclick=()=>{S.relay.set({askq:{g:g.gid,r:g.round,t:t.value.trim().slice(0,140)}});AU.sfx('send');buzz(15);$('qBox').innerHTML='<p class="wait">Domanda inviata.</p>'};
+ }else st.innerHTML=`<div class="spot">${bustSVG(lookOf(g.asker),{cls:'st-think'})}<span class="nameplate">${esc(nameOf(g.asker))}</span></div><p class="lbl">Round evento</p><p class="prompt">${esc(nameOf(g.asker))} sta scrivendo una domanda per voi…</p><p class="sub">Il Mimo non sa niente di voi: questa è dura per lui.</p>`;
+}
+function vAnswerC(g,st,fresh){
+ if(isOut(g)){if(fresh)st.innerHTML=`<div class="spot dim">${bustSVG(myLook(),{cls:'st-wait'})}</div><p class="lbl">Sei fuori casa</p><p class="prompt">${esc(g.prompt)}</p><p class="wait">Guardi dalla finestra mentre gli altri rispondono…</p>`;return}
+ vAnswer({...g,players:insideC(g)},st,fresh);
+ if(fresh&&g.custom){const l=st.querySelector('.prompt');l&&l.insertAdjacentHTML('beforebegin',`<p class="lbl">Domanda di ${esc(nameOf(g.asker))}</p>`)}
+}
+function vRevealC(g,st,fresh){
+ if(!fresh)return;const mine=myCard(g);
+ st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">Bussano alla porta. Una di queste voci non è umana.</p>
+ <div class="anon">${g.cards.map((c,i)=>`<div class="ac ${c.id===mine?'mine':''}" style="animation-delay:${i*T_CARD/1000}s"><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span>${c.id===mine?'<span class="mine-tag">la tua</span>':''}</div>`).join('')}</div>`;
+ g.cards.forEach((c,i)=>setTimeout(()=>{if(S.key===g.phase+':'+g.round)AU.sfx('card')},i*T_CARD));
+}
+function vVoteC(g,st,fresh){
+ const mine=myCard(g),out=isOut(g),sel=S.myVote[g.round],trial=g.round===1;
+ if(fresh){
+  const head=out?'Scommetti: quale voce è il Mimo?':trial?'Voto di prova: chi sembra il Mimo?':'Chi non fai entrare in casa?';
+  const sub=out?'Sei fuori: il tuo voto non conta, ma vale punti.':trial?'Al primo round non esce nessuno. Vedrete solo i sospetti.':'La voce più votata resta fuori, e si scopre chi era.';
+  st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">${head}</p><p class="sub">${sub}</p>
+  <div class="anon">${g.cards.map((c,i)=>`<button class="ac" style="opacity:1;animation:none" data-c="${c.id}" ${c.id===mine?'disabled':''}><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span>${c.id===mine?'<span class="mine-tag">la tua</span>':''}</button>`).join('')}</div>
+  <p class="vhint" id="vH"></p><div class="spacer"></div><p class="lbl">Hanno votato</p><div id="vL"></div>`;
+  st.querySelectorAll('.ac[data-c]:not([disabled])').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});AU.sfx('tap');buzz(12);vVoteC(g,st,false);$('vH').textContent='Voto registrato. Puoi cambiarlo finché c\u2019è tempo.'});
+ }
+ st.querySelectorAll('.ac[data-c]').forEach(x=>x.classList.toggle('sel',x.dataset.c===(S.myVote[g.round]||sel)));
+ $('vL').innerHTML=lightsHTML({players:insideC(g)},g.voted||[]);
+}
+function vResultC(g,st,fresh){
+ if(!fresh)return;const r=g.res;
+ if(!r||r.skip){st.innerHTML='<p class="big">Nessuno ha risposto. Silenzio in casa.</p>';return}
+ const mine=myCard(g),max=Math.max(1,...Object.values(r.counts));
+ const list=`<div class="anon">${g.cards.map((c,i)=>`<div class="ac ${c.id===r.top?'top':''} ${c.id===mine?'mine':''}" style="opacity:1;animation:none"><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span><span class="n">${r.counts[c.id]||0}</span></div>`).join('')}</div>`;
+ let head,big='';
+ if(r.trial)head=r.none?'Voto di prova: nessun sospetto.':r.top?`Voto di prova: la voce più sospetta è la ${LET[g.cards.findIndex(c=>c.id===r.top)]}. Ma stanotte non esce nessuno.`:'Voto di prova: sospetti divisi. Stanotte non esce nessuno.';
+ else if(r.banned&&r.banned.mimo){head='Era il Mimo. Fuori di casa.';big=`<div class="reveal-big mimo">${bustSVG(g.mimoLook,{cls:'st-think'})}<p class="big">Avete smascherato il Mimo.</p></div>`}
+ else if(r.banned){const me=r.banned.pid===PID;head=me?'Hanno cacciato te. Eri umano.':`Era ${esc(nameOf(r.banned.pid))}. Era umano.`;big=`<div class="reveal-big">${bustSVG(lookOf(r.banned.pid),{cls:'st-wait'})}<p class="sub">${me?'Da ora guardi dalla finestra: puoi solo scommettere.':`${esc(nameOf(r.banned.pid))} resta fuori casa. Il Mimo è ancora dentro.`}</p></div>`}
+ else head=r.none?'Nessuno ha votato. Il Mimo ringrazia.':'Parità: stanotte non esce nessuno.';
+ const d=r.delta[PID];
+ st.innerHTML=`<p class="big">${head}</p>${big}${list}<p class="sub">${d?`Il tuo voto: ${d>0?'+':''}${d}.`:''}${r.src==='bank'?' Il Mimo stavolta ha improvvisato.':''}</p>`;
+ if(r.banned)AU.sfx(r.banned.mimo?'mimo':'end');else AU.sfx('card');buzz(r.banned?[40,40,80]:15);
+}
+function vEndC(g,st,fresh){
+ if(!fresh)return;const win=g.winner==='mimo';AU.heart(false);AU.sfx(win?'mimo':'real');
+ const rank=g.players.slice().sort((a,b)=>(g.scores[b.pid]||0)-(g.scores[a.pid]||0));
+ const outSet=new Set(g.out);
+ const diary=(g.log||[]).map(r=>`<div><p class="q">Round ${r.r} · ${esc(r.q)}</p>${r.cards.map(c=>`<div class="a ${c.pid==='mimo'?'mimo':''}"><b>${esc(nameOrMimo(c.pid))}</b><span>${esc(c.text)}</span></div>`).join('')}</div>`).join('');
+ st.innerHTML=`<div class="reveal-big ${win?'':'mimo'}">${bustSVG(g.mimoLook,{cls:win?'st-think':''})}</div>
+ <h2>${win?'Il Mimo è entrato in casa.':'Il Mimo è rimasto fuori.'}</h2>
+ <p class="sub">${win?'Nessuno l\u2019ha riconosciuto. Adesso vive con voi.':`Smascherato al round ${g.round}.`}</p>
+ <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid,win&&!outSet.has(p.pid)?'mimo-won':'')}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}${outSet.has(p.pid)?' <span class="tag me">fuori</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
+ <p class="lbl">Chi ha scritto cosa</p><div class="diary">${diary}</div>
+ ${S.host?'<button class="btn" id="eL">Torna in lobby</button>':'<p class="wait">L\u2019host può riportarvi in lobby.</p>'}`;
  if(S.host)$('eL').onclick=backToLobby;
 }
 

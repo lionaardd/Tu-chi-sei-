@@ -1,5 +1,5 @@
 // Test locale del Worker con un'AI finta: node test.mjs
-import worker, { clean, buildMessages, finish } from './src/index.js';
+import worker, { clean, buildMessages, buildCasaMessages, finish } from './src/index.js';
 import assert from 'node:assert/strict';
 
 const env = (fn) => ({ ALLOWED_ORIGINS: 'https://lionaardd.github.io', AI: { run: fn } });
@@ -72,4 +72,11 @@ assert.equal((await r.json()).text, 'boh tipo una vespa'); assert.equal(calls, 2
 // parametro non supportato: il primo tentativo lancia, il secondo risponde
 r = await worker.fetch(post(base), env(async (m, input) => { if (input.chat_template_kwargs) throw new Error('bad param'); return { response: 'ok vado' }; }));
 assert.equal((await r.json()).text, 'ok vado');
+// modalità casa
+const mc = buildCasaMessages({ question: 'Q?', others: ['boh', 'mare'], history: [{ q: 'A?', a: 'si' }], group: { tastes: 'mare, cane', samples: ['ciao'] }, words: 3, emoji: false });
+assert.match(mc[0].content, /impostore sei tu/);
+assert.match(mc[1].content, /QUESTA domanda/); assert.match(mc[1].content, /Gusti più comuni: mare, cane/); assert.match(mc[1].content, /D: A\? → si/);
+seen = null;
+r = await worker.fetch(post({ mode: 'casa', question: 'Q?', others: ['boh'] }), env(async (mm, input) => { seen = input; return { response: 'boh dipende' }; }));
+assert.equal((await r.json()).text, 'boh dipende'); assert.match(seen.messages[0].content, /impostore/);
 console.log('Worker: tutti i test passati');

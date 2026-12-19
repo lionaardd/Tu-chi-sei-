@@ -4,6 +4,11 @@ Party game da browser per 3-8 amici. Un'AI, il Mimo, impara durante la partita c
 
 **Gioca:** https://lionaardd.github.io/Tu-chi-sei-/
 
+Due modalità, scelte dall'host in lobby:
+
+- **Casa** (predefinita): le risposte sono anonime e mescolate, il Mimo scrive per ultimo leggendo le vostre e si mette in mezzo. Votate quale voce non far entrare: si scopre solo chi è stato cacciato. Round 1 di prova, poi un ban a round. Chi è fuori non risponde più e scommette per i punti. Vincete se cacciate il Mimo; vince lui se in casa restano lui e 2 giocatori o se arriva all'ultimo round. Ogni tanto c'è un round evento in cui un giocatore scrive la domanda. A fine partita si scopre chi ha scritto cosa.
+- **Sosia**: la modalità originale qui sotto.
+
 Stato: **M3**, partita completa di 8 round con il Mimo AI. Più la partita va avanti, più risposte del bersaglio riceve il Mimo (Risveglio: solo il nome; Studio: le ultime 1-3 risposte; Sostituzione: tutte). Se il Worker non risponde, il clone pesca da una banca di frasi.
 
 Calibrazione ("Fatti studiare"): risata, emoji, espressioni, gusti e 3 risposte libere. Il Mimo la riceve un pezzo alla volta: gusti dal round 3, stile dal 4, frasi libere dal 6.

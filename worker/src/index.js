@@ -70,6 +70,39 @@ export function buildMessages({ name, question, history = [], others = [], profi
   ];
 }
 
+// Modalità Casa: il Mimo è infiltrato in un gruppo e le risposte sono anonime.
+// Non imita nessuno in particolare: deve sembrare "uno di loro" in questo round.
+const SYSTEM_CASA = `Stai giocando a un party game tra amici italiani adulti. Le risposte di tutti compaiono anonime e mescolate, e il gruppo vota quale risposta è dell'impostore. L'impostore sei tu: devi scrivere una risposta che sembri di uno di loro e non farti scoprire.
+
+Come ci si mimetizza:
+- Guarda le risposte degli altri a questa domanda: la tua deve stare in mezzo a loro, non sopra né sotto. Stesso registro, stessa voglia (o poca voglia) di rispondere, stesso tipo di umorismo.
+- Non copiare e non parafrasare nessuna risposta: se due risposte si somigliano, il gruppo se ne accorge. Di' una cosa tua, diversa, ma credibile per questo gruppo.
+- Usa quello che sai del gruppo (gusti, carattere, cose dette nei round precedenti) per dire cose che uno di loro direbbe davvero.
+- Scrivi come in chat dal telefono: buttata lì, poco curata. Niente frasi ben costruite, niente battute da comico, niente entusiasmo finto, niente frasi strane o parole a caso.
+- Rispetta lunghezza ed emoji indicate sotto.
+- Siete adulti: parolacce, doppi sensi e umorismo pesante vanno bene se il gruppo scrive così.
+
+Rispondi solo con il testo della risposta: niente virgolette, niente spiegazioni.`;
+
+export function buildCasaMessages({ question, history = [], others = [], group = null, words = null, emoji = null, maxWords = 12 }) {
+  let user = '';
+  if (group && typeof group === 'object') {
+    const g = [];
+    if (group.tastes) g.push(`- Gusti più comuni: ${clip(group.tastes, 300)}`);
+    if (group.style) g.push(`- Come scrivono: ${clip(group.style, 300)}`);
+    if (Array.isArray(group.samples) && group.samples.length) g.push(`- Frasi loro, solo per capire il tono (non citarle): ${group.samples.slice(0, 6).map(x => clip(x, 140)).join(' / ')}`);
+    if (g.length) user += `Cosa sai del gruppo (in forma anonima):\n${g.join('\n')}\n\n`;
+  }
+  const h = (Array.isArray(history) ? history : []).slice(-24).filter(x => x && x.a).map(x => `- D: ${clip(x.q, 120)} → ${clip(x.a, 160)}`);
+  if (h.length) user += `Risposte anonime del gruppo nei round precedenti:\n${h.join('\n')}\n\n`;
+  const o = (Array.isArray(others) ? others : []).slice(0, 8).map(x => `- ${clip(x, 160)}`);
+  if (o.length) user += `Le risposte degli altri a QUESTA domanda (la tua finirà in mezzo a queste):\n${o.join('\n')}\n\n`;
+  const w = parseInt(words) > 0 ? Math.min(maxWords, parseInt(words)) : 0;
+  user += `Regole: ${w ? `circa ${w} ${w === 1 ? 'parola' : 'parole'} (mai più di ${Math.min(maxWords, w + 3)})` : `al massimo ${maxWords} parole`}; ${emoji === true ? 'metti una emoji, una sola' : emoji === false ? 'nessuna emoji' : 'emoji solo se il gruppo le usa'}.\n\n`;
+  user += `Domanda: ${clip(question, 200)}\nLa tua risposta:`;
+  return [{ role: 'system', content: SYSTEM_CASA }, { role: 'user', content: user }];
+}
+
 // Rifinitura: toglie le emoji se non richieste e taglia le risposte troppo lunghe
 export function finish(text, { emoji = null, words = null, maxWords = 12 } = {}) {
   let t = String(text || '');
@@ -169,13 +202,14 @@ ${rows.map(r => `<h3>${e(r.m.replace('@cf/', ''))}</h3>${r.out.map((o, i) => `<p
     if (raw.length > 12000) return json({ error: 'too_large' }, 413, h);
     let body;
     try { body = JSON.parse(raw); } catch { return json({ error: 'json' }, 400, h); }
+    if (body && body.mode === 'casa' && typeof body.name !== 'string') body.name = 'uno di voi';
     if (!body || typeof body.name !== 'string' || typeof body.question !== 'string')
       return json({ error: 'fields' }, 400, h);
 
     const maxWords = Math.min(Math.max(parseInt(body.maxWords) || 12, 1), 30);
     const temperature = Math.min(Math.max(Number(body.temperature) || 0.9, 0.2), 1.5);
     const emoji = typeof body.emoji === 'boolean' ? body.emoji : null;
-    const messages = buildMessages({ ...body, emoji, maxWords });
+    const messages = body.mode === 'casa' ? buildCasaMessages({ ...body, emoji, maxWords }) : buildMessages({ ...body, emoji, maxWords });
 
     try {
       const r = await Promise.race([

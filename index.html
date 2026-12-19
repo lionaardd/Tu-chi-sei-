@@ -155,6 +155,73 @@ input:focus,textarea:focus{border-color:var(--flesh)}
 .opts button.on{border-color:var(--flesh);box-shadow:0 0 0 1px var(--flesh) inset}
 .edprev .bust{height:230px}
 .ctr{text-align:center}
+.mimo-fig .mg-a{animation:mgl 3.1s infinite steps(1)}
+.mimo-fig .mg-r{animation:mrgb 2.3s infinite steps(1);transform:translateX(-2px)}
+.mimo-fig .mg-c{animation:mrgb 2.3s infinite steps(1) reverse;transform:translateX(2px)}
+.mimo-fig .mg-f{animation:mgl 3.1s infinite steps(1)}
+.mimo-fig .meyes{transform:translate(calc(var(--mx,0)*5px),calc(var(--my,0)*3px));transition:transform .25s}
+.mimo-fig .mslice{opacity:0;animation:mslice 4.3s infinite steps(1)}
+@keyframes mgl{0%,84%,100%{transform:none}85%{transform:translateX(7px) skewX(14deg)}87%{transform:translateX(-5px)}89%{transform:none}93%{transform:translateX(3px) scaleY(1.05)}94%{transform:none}}
+@keyframes mrgb{0%,70%,100%{transform:translateX(-2px)}72%{transform:translateX(-6px) translateY(1px)}75%{transform:translateX(3px)}78%{transform:translateX(-2px)}}
+@keyframes mslice{0%,88%,100%{opacity:0;transform:none}89%{opacity:1;transform:translate(9px,-14px)}91%{opacity:1;transform:translate(-6px,22px)}93%{opacity:0}}
+.mimo-wrap{position:relative;display:inline-block}
+.mimo-wrap .steal{position:absolute;inset:0;opacity:0;animation:steal 6.5s infinite steps(1);filter:contrast(1.4) saturate(.6) hue-rotate(-20deg)}
+.mimo-wrap .steal .bust{width:100%;height:100%}
+@keyframes steal{0%,91%,100%{opacity:0}92%,93.4%{opacity:1}}
+
+.room2{display:flex;flex-wrap:wrap;justify-content:center;gap:22px 0;padding:30px 0 8px;margin:0 -10px;background:radial-gradient(ellipse 70% 85% at 50% 75%,rgba(233,226,208,.09),transparent 70%);position:relative;transition:filter .6s}
+.room2::after{content:"";position:absolute;left:8%;right:8%;bottom:4px;height:10px;border-radius:50%;background:rgba(0,0,0,.5);filter:blur(4px);z-index:-1}
+.seat{position:relative;width:74px;display:flex;flex-direction:column;align-items:center;transition:opacity .6s,filter .6s,transform .6s}
+.seat .bust{width:68px;height:82px}
+.seat .mimo-wrap{width:68px;height:82px}
+.seat .mimo-wrap .bust{width:100%;height:100%}
+.seat .nm{font-size:10px;color:var(--dim);max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.seat.me .nm{color:var(--flesh)}
+.seat.mimo .nm{color:var(--red);letter-spacing:2px}
+.bub{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;line-height:1;padding:4px 8px;border-radius:10px;white-space:nowrap;transition:background .3s}
+.bub::after{content:"";position:absolute;bottom:-4px;left:50%;margin-left:-4px;border:4px solid transparent;border-bottom:0;border-top-color:inherit}
+.bub{border-top-color:var(--ink)}
+.bub.ok{background:var(--ok);border-top-color:var(--ok)}
+.bub.typing i{display:inline-block;animation:bdot 1.2s infinite;font-style:normal}
+.bub.typing i:nth-child(2){animation-delay:.2s}.bub.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bdot{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-3px);opacity:1}}
+.room2.dim .seat{opacity:.4;filter:grayscale(.7)}
+.room2.small{gap:16px 0;padding-top:8px}
+.room2.small .seat{width:54px}.room2.small .bust,.room2.small .mimo-wrap{width:50px;height:60px}
+.room2.look .pup{animation:none;transform:translate(0,2.5px)}
+.room2 .seat.taken .bust:not(.mimo-fig){animation:taken 1s steps(2) forwards;animation-delay:var(--td)}
+.room2 .seat.taken .over{position:absolute;top:0;left:3px;width:68px;height:82px;opacity:0;animation:overin .8s steps(3) forwards;animation-delay:var(--td)}
+.room2.small .seat.taken .over{width:50px;height:60px;left:2px}
+@keyframes taken{to{opacity:0}}@keyframes overin{to{opacity:1}}
+.window{display:flex;gap:4px;justify-content:center;align-items:center;font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;padding:2px 0 6px}
+.window .face{width:26px;height:26px;filter:grayscale(1) brightness(.55)}
+.ac.bubble{border-radius:16px;position:relative}
+.anon .ac.bubble{animation:drop .55s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) rotate(-4deg) scale(.95)}to{opacity:1;transform:none}}
+.vf{display:flex;gap:2px;margin-top:4px;min-height:22px}
+.vf .face{width:22px;height:22px;animation:cardin .3s ease-out}
+.ac .col{flex:1;display:flex;flex-direction:column}
+#door{position:fixed;inset:0;z-index:25;background:rgba(5,4,4,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#door.on{display:flex}
+.dstage{position:relative;width:270px;height:250px}
+.dhole{position:absolute;left:146px;bottom:0;width:104px;height:196px;background:#000;box-shadow:inset 0 0 30px #000}
+.dframe{position:absolute;left:140px;bottom:0;width:116px;height:202px;border:6px solid #3a2a1e;border-bottom:none;z-index:3;perspective:700px}
+.dleaf{position:absolute;inset:0;background:linear-gradient(90deg,#5a3e2b,#47301f);transform-origin:left center;transform:rotateY(-82deg);box-shadow:inset 0 0 0 3px #2a1b11}
+.dleaf::before{content:"";position:absolute;inset:16px 12px;border:2px solid #2a1b11;border-radius:2px}
+.dleaf::after{content:"";position:absolute;right:10px;top:52%;width:9px;height:9px;border-radius:50%;background:#c9a15c}
+.dwalker{position:absolute;left:0;bottom:0;width:120px;height:146px;z-index:2;transition:transform 1.35s cubic-bezier(.5,0,.8,.6)}
+.dwalker .bust,.dwalker .mimo-wrap{width:100%;height:100%}
+#door.walk .dwalker{transform:translateX(136px) scale(.92)}
+#door.slam .dleaf{animation:slam .2s cubic-bezier(.7,0,1,1) forwards}
+@keyframes slam{to{transform:rotateY(0)}}
+#door.slam .dstage{animation:shake .4s .18s}
+#door.gone .dwalker{opacity:0}
+@keyframes shake{20%{transform:translate(-7px,2px)}40%{transform:translate(6px,-2px)}60%{transform:translate(-4px,1px)}80%{transform:translate(2px,0)}}
+.dtext{font-family:'Special Elite',serif;font-size:26px;text-align:center;padding:0 24px;opacity:0;transition:opacity .5s;line-height:1.2}
+.dsub{font-size:14px;color:var(--dim);text-align:center;opacity:0;transition:opacity .5s .3s;padding:0 24px}
+#door.txt .dtext,#door.txt .dsub{opacity:1}
+#door.mimo .dwalker .mimo-fig{animation:mscream .9s steps(4) infinite}
+@keyframes mscream{0%{transform:none;filter:none}25%{transform:skewX(18deg) scaleY(1.1);filter:hue-rotate(90deg) contrast(2)}50%{transform:translateX(-8px) scaleX(.8)}75%{transform:skewX(-14deg) scaleY(.92);filter:invert(1)}}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .modes button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;font:inherit;font-size:13px;padding:10px 8px;text-align:left;cursor:pointer;line-height:1.35}
 .modes button b{display:block;font-size:15px;margin-bottom:2px}
@@ -199,6 +266,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
 
 <button id="snd" aria-label="Audio"></button>
 <div id="lights"></div>
+<div id="door"><div class="dstage"><div class="dhole"></div><div class="dwalker" id="dW"></div><div class="dframe"><div class="dleaf"></div></div></div><p class="dtext" id="dT"></p><p class="dsub" id="dS"></p></div>
 <section class="scr on" id="sHome">
  <h1 class="glitch" style="margin-top:2vh">Tu<span>chi sei?</span></h1>
  <p class="sub">Qualcuno di voi non è chi dice di essere. Impara come scrivete, e ogni round vi imita meglio.</p>
@@ -210,7 +278,7 @@ input:focus,textarea:focus{border-color:var(--flesh)}
  <div class="row"><input id="iCode" class="code-in" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODICE"><button class="btn ghost" id="bJoin" style="flex:.7">Entra</button></div>
  <p class="err" id="eHome"></p>
  <div class="spacer"></div>
- <p class="foot">v0.6 · modalità Casa</p>
+ <p class="foot">v0.7 · il soggiorno</p>
 </section>
 
 <section class="scr" id="sEdit">
@@ -709,6 +777,8 @@ const AU={ctx:null,on:LS.get('tcs-snd','1')==='1',lvl:0,nT:0,hb:0,
    case 'mimo':{for(let i=0;i<14;i++)this.tone(80+Math.random()*900,Math.random()*1200,.045,.07,'square',false,i*.035);const o=this.tone(220,0,.1,1.6,'sawtooth',true,.5);o&&o.frequency.exponentialRampToValueAtTime(38,t+2.1);break}
    case 'beat':this.tone(62,0,.5,.18,'sine');this.tone(57,0,.35,.2,'sine',false,.22);break;
    case 'start':{const o=this.tone(95,0,.45,2.4,'sawtooth',true);o&&o.frequency.exponentialRampToValueAtTime(30,t+2.3);break}
+   case 'slam':{const n=c.createBufferSource(),b=c.createBuffer(1,c.sampleRate*.4,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const gg=c.createGain();gg.gain.value=.9;n.connect(f);f.connect(gg);gg.connect(this.m);gg.connect(this.fx);n.start();const o=this.tone(70,0,.9,.5,'sine');o&&o.frequency.exponentialRampToValueAtTime(32,t+.45);break}
+   case 'scream':{for(let i=0;i<20;i++)this.tone(300+Math.random()*1800,Math.random()*2400,.05,.12,'sawtooth',true,i*.05);const o=this.tone(880,0,.12,1.6,'square',true);o&&o.frequency.exponentialRampToValueAtTime(60,t+1.5);break}
    case 'end':[392,370,349,311].forEach((f,i)=>this.tone(f,-i*12,.08,1.5,'triangle',true,i*.38));break;
   }
  },
@@ -717,6 +787,8 @@ const AU={ctx:null,on:LS.get('tcs-snd','1')==='1',lvl:0,nT:0,hb:0,
 };
 function sndBtn(){const b=$('snd');b.textContent='♪';b.classList.toggle('off',!AU.on);b.setAttribute('aria-label',AU.on?'Audio acceso':'Audio spento')}
 addEventListener('pointerdown',()=>{if(AU.on){if(!AU.ctx)AU.start();else if(AU.ctx.state==='suspended')AU.ctx.resume()}},{passive:true});
+addEventListener('pointermove',e=>{const r=document.documentElement;r.style.setProperty('--mx',((e.clientX/innerWidth)*2-1).toFixed(2));r.style.setProperty('--my',((e.clientY/innerHeight)*2-1).toFixed(2))},{passive:true});
+addEventListener('pointerdown',e=>{const r=document.documentElement;r.style.setProperty('--mx',((e.clientX/innerWidth)*2-1).toFixed(2));r.style.setProperty('--my',((e.clientY/innerHeight)*2-1).toFixed(2))},{passive:true});
 function lightsFlash(){const l=$('lights');l.style.transition='none';l.style.opacity='1';void l.offsetWidth;l.style.transition='opacity .9s ease-out';l.style.opacity='0'}
 
 /* ---------- stato ---------- */
@@ -1008,7 +1080,7 @@ function finishAnswerC(){
  hpub();
 }
 function startVoteC(){
- const g=H.g;g.voted=[];setPhase(g,'vote',T_VOTEC);
+ const g=H.g;g.voted=[];g.vmap={};setPhase(g,'vote',T_VOTEC);
  aliveC().filter(p=>p.bot).forEach(b=>later(rnd(2500,10000)*SPEED,()=>{if(H.g&&H.g.phase==='vote'&&H.g.round===g.round){const own=H.cards.find(c=>c.pid===b.pid);H.botVote[b.pid]=pick(H.cards.filter(c=>c!==own)).id;H.dirty=true}}));
  hpub();
 }
@@ -1028,7 +1100,7 @@ function finishVoteC(){
  if(!trial&&max>0&&tops.length===1){const c=H.cards.find(x=>x.id===tops[0]);banned={card:c.id,pid:c.pid,mimo:c.pid==='mimo'};
   if(banned.mimo)g.winner='umani';else g.out.push(c.pid)}
  if(!g.winner){const inside=g.players.filter(p=>!g.out.includes(p.pid)).length;if(inside<=2)g.winner='mimo'}
- g.res={counts,delta,trial,banned,top:max>0&&tops.length===1?tops[0]:null,tie:!trial&&max>0&&tops.length>1,none:max===0,src:H.src};
+ g.res={vmap:Object.fromEntries(Object.entries(votes).reduce((m,[pid,c])=>{(m.get(c)||m.set(c,[]).get(c)).push(pid);return m},new Map())),counts,delta,trial,banned,top:max>0&&tops.length===1?tops[0]:null,tie:!trial&&max>0&&tops.length>1,none:max===0,src:H.src};
  setPhase(g,'result',T_RESULT+(banned?3000*SPEED:0));
  hpub();
 }
@@ -1048,6 +1120,8 @@ function hostTickC(){
  else if(g.phase==='vote'){
   const al=aliveC(),voted=al.filter(p=>voteOfC(p)).map(p=>p.pid);
   if(voted.join()!==g.voted.join()){g.voted=voted;H.dirty=true}
+  const vm={};for(const p of al){const v=voteOfC(p);if(v)(vm[v]=vm[v]||[]).push(p.pid)}
+  if(JSON.stringify(vm)!==JSON.stringify(g.vmap||{})){g.vmap=vm;H.dirty=true}
   if(now>=g.ends||(al.length&&voted.length===al.length))return finishVoteC();
  }else if(g.phase==='result'){
   if(now>=g.ends){if(g.winner||g.round>=g.total)return endC();return startRoundC()}
@@ -1165,53 +1239,119 @@ function vAskC(g,st,fresh){
   b.onclick=()=>{S.relay.set({askq:{g:g.gid,r:g.round,t:t.value.trim().slice(0,140)}});AU.sfx('send');buzz(15);$('qBox').innerHTML='<p class="wait">Domanda inviata.</p>'};
  }else st.innerHTML=`<div class="spot">${bustSVG(lookOf(g.asker),{cls:'st-think'})}<span class="nameplate">${esc(nameOf(g.asker))}</span></div><p class="lbl">Round evento</p><p class="prompt">${esc(nameOf(g.asker))} sta scrivendo una domanda per voi…</p><p class="sub">Il Mimo non sa niente di voi: questa è dura per lui.</p>`;
 }
+/* ---------- il Mimo: figura scura e glitchata ---------- */
+function mimoSVG(o={}){
+ const steal=o.steal?bustSVG(o.steal,{cls:'still'}).replace('<svg class="bust','<svg class="bust steal-in'):'';
+ const head=`<path d="M100 30C146 30 150 92 144 128C138 162 118 176 100 176C82 176 62 162 56 128C50 92 54 30 100 30Z"/>`;
+ const face=`<g class="meyes"><ellipse cx="80" cy="96" rx="11" ry="7.5" fill="#eae4d6"/><ellipse cx="121" cy="93" rx="12" ry="8.5" fill="#eae4d6"/></g>
+  <path d="M62 136Q100 156 140 133" stroke="#eae4d6" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M70 134V146M80 138V151M90 141V154M100 142V155M110 141V154M120 139V151M130 136V147" stroke="#eae4d6" stroke-width="1.3" opacity=".8"/>`;
+ return `<svg class="bust mimo-fig${o.cls?' '+o.cls:''}" viewBox="${o.crop==='head'?'26 18 148 152':'0 0 200 240'}" aria-hidden="true">
+ <g class="breath"><path d="M10 240C14 196 54 178 100 178C146 178 186 196 190 240Z" fill="#0b0a09" stroke="#2c2723" stroke-width="1.5"/>
+ <path d="M90 150Q100 196 110 150Z" fill="#0b0a09"/><rect x="92" y="146" width="16" height="44" fill="#0e0c0b"/>
+ <g class="head"><g class="mg-a" fill="#121010" stroke="#2c2723" stroke-width="1.5">${head}</g>
+  <g class="mg-r" opacity=".55" style="mix-blend-mode:screen">${face.replaceAll('#eae4d6','#d2362c')}</g>
+  <g class="mg-c" opacity=".55" style="mix-blend-mode:screen">${face.replaceAll('#eae4d6','#3fd6d6')}</g>
+  <g class="mg-f">${face}</g></g></g>
+ <g class="mslice"><rect x="40" y="88" width="120" height="10" fill="#121010"/><rect x="40" y="88" width="120" height="2" fill="#eae4d6" opacity=".25"/></g>
+ </svg>${steal?`<div class="steal">${steal}</div>`:''}`;
+}
+
+// il soggiorno: tutti in fila, con il Mimo seduto in mezzo
+function mimoSeat(g){const n=insideC(g).length;return hash(g.gid)%(n+1)}
+function roomHTML(g,o={}){
+ const ins=insideC(g),seats=ins.map(p=>({p})),ms=mimoSeat(g),showMimo=!(g.winner==='umani'&&o.end)&&o.mimo!==false;
+ if(showMimo)seats.splice(Math.min(ms,seats.length),0,{mimo:true});
+ const st=o.states||{};let k=0;
+ const seat=x=>{
+  if(x.mimo){const b=st.mimo;return `<div class="seat mimo" data-pid="mimo">${b?`<span class="bub ${b}">${b==='typing'?'<i>.</i><i>.</i><i>.</i>':'✓'}</span>`:''}<div class="mimo-wrap">${mimoSVG({steal:o.steal&&ins.length?lookOf(pick(ins).pid):null})}</div><span class="nm">???</span></div>`}
+  const p=x.p,b=st[p.pid],me=p.pid===PID,td=o.taken?`style="--td:${(k++)*.7+.6}s"`:'';
+  return `<div class="seat ${me?'me':''} ${o.taken?'taken':''}" data-pid="${p.pid}" ${td}>${b?`<span class="bub ${b}">${b==='typing'?'<i>.</i><i>.</i><i>.</i>':'✓'}</span>`:''}${bustSVG(lookOf(p.pid),{cls:o.cls||''})}${o.taken?`<div class="over">${mimoSVG()}</div>`:''}<span class="nm">${me?'tu':esc(p.name)}</span></div>`;
+ };
+ const ghosts=g.players.filter(p=>g.out.includes(p.pid));
+ return `<div class="room2 ${o.room||''}">${seats.map(seat).join('')}</div>${ghosts.length?`<div class="window">fuori dalla finestra ${ghosts.map(p=>faceSVG(p.pid)).join('')}</div>`:''}`;
+}
+function setBubbles(st,g,done,mimoState){
+ st.querySelectorAll('.seat').forEach(el=>{const pid=el.dataset.pid;let b=el.querySelector('.bub');const s2=pid==='mimo'?mimoState:(done.includes(pid)?'ok':'typing');
+  if(!s2){if(b)b.remove();return}
+  if(!b){b=document.createElement('span');el.prepend(b)}
+  if(b.dataset.s!==s2){b.dataset.s=s2;b.className='bub '+s2;b.innerHTML=s2==='typing'?'<i>.</i><i>.</i><i>.</i>':'✓';if(s2==='ok'&&pid!==PID)AU.sfx('tap')}});
+}
 function vAnswerC(g,st,fresh){
- if(isOut(g)){if(fresh)st.innerHTML=`<div class="spot dim">${bustSVG(myLook(),{cls:'st-wait'})}</div><p class="lbl">Sei fuori casa</p><p class="prompt">${esc(g.prompt)}</p><p class="wait">Guardi dalla finestra mentre gli altri rispondono…</p>`;return}
- vAnswer({...g,players:insideC(g)},st,fresh);
- if(fresh&&g.custom){const l=st.querySelector('.prompt');l&&l.insertAdjacentHTML('beforebegin',`<p class="lbl">Domanda di ${esc(nameOf(g.asker))}</p>`)}
+ const out=isOut(g),sent=S.myAns[g.round];
+ if(fresh){
+  const ask=g.custom?`<p class="lbl">Domanda di ${esc(nameOf(g.asker))}</p>`:'<p class="lbl">Rispondi come scriveresti in chat</p>';
+  st.innerHTML=roomHTML(g,{room:out?'dim':'',steal:true})+ask+`<p class="prompt">${esc(g.prompt)}</p>`+(out?'<p class="wait">Sei fuori casa. Guardi dalla finestra mentre gli altri rispondono…</p>':
+   `<div id="aBox">${sent?'':`<textarea id="aT" maxlength="100" placeholder="scrivi qui…" autocomplete="off" autocapitalize="off"></textarea><p class="wc" id="aW">0/${MAX_WORDS} parole</p><button class="btn" id="aS" disabled>Invia</button>`}</div><p class="wait" id="aWait" style="${sent?'':'display:none'}">Risposta inviata. Aspetto gli altri…</p>`);
+  if(!out&&!sent){const t=$('aT'),b=$('aS'),meB=()=>st.querySelector('.seat.me .bust');
+   const upd=()=>{const n=words(t.value).length;$('aW').textContent=`${n}/${MAX_WORDS} parole`;$('aW').style.color=n>MAX_WORDS?'var(--red)':'';b.disabled=!n||n>MAX_WORDS};
+   t.addEventListener('input',upd);
+   t.addEventListener('focus',()=>{const m=meB();m&&m.classList.add('st-think')});
+   t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!b.disabled)b.click()}});
+   b.onclick=()=>{const v=t.value.trim();if(!v)return;S.myAns[g.round]=v;S.relay.set({ans:{g:g.gid,r:g.round,t:v.slice(0,100)}});AU.sfx('send');buzz(15);$('aBox').innerHTML='';$('aWait').style.display='';const m=meB();if(m){m.classList.remove('st-think');m.classList.add('st-wait')}};
+  }
+ }
+ setBubbles(st,g,g.done||[],'typing');
 }
 function vRevealC(g,st,fresh){
  if(!fresh)return;const mine=myCard(g);
- st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">Bussano alla porta. Una di queste voci non è umana.</p>
- <div class="anon">${g.cards.map((c,i)=>`<div class="ac ${c.id===mine?'mine':''}" style="animation-delay:${i*T_CARD/1000}s"><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span>${c.id===mine?'<span class="mine-tag">la tua</span>':''}</div>`).join('')}</div>`;
+ st.innerHTML=roomHTML(g,{room:'small look'})+`<p class="lbl">${esc(g.prompt)}</p><p class="big">Bussano alla porta. Una di queste voci non è umana.</p>
+ <div class="anon">${g.cards.map((c,i)=>`<div class="ac bubble ${c.id===mine?'mine':''}" style="animation-delay:${i*T_CARD/1000}s"><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span>${c.id===mine?'<span class="mine-tag">la tua</span>':''}</div>`).join('')}</div>`;
  g.cards.forEach((c,i)=>setTimeout(()=>{if(S.key===g.phase+':'+g.round)AU.sfx('card')},i*T_CARD));
 }
 function vVoteC(g,st,fresh){
- const mine=myCard(g),out=isOut(g),sel=S.myVote[g.round],trial=g.round===1;
+ const mine=myCard(g),out=isOut(g),trial=g.round===1;
  if(fresh){
   const head=out?'Scommetti: quale voce è il Mimo?':trial?'Voto di prova: chi sembra il Mimo?':'Chi non fai entrare in casa?';
   const sub=out?'Sei fuori: il tuo voto non conta, ma vale punti.':trial?'Al primo round non esce nessuno. Vedrete solo i sospetti.':'La voce più votata resta fuori, e si scopre chi era.';
-  st.innerHTML=`<p class="lbl">${esc(g.prompt)}</p><p class="big">${head}</p><p class="sub">${sub}</p>
-  <div class="anon">${g.cards.map((c,i)=>`<button class="ac" style="opacity:1;animation:none" data-c="${c.id}" ${c.id===mine?'disabled':''}><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span>${c.id===mine?'<span class="mine-tag">la tua</span>':''}</button>`).join('')}</div>
-  <p class="vhint" id="vH"></p><div class="spacer"></div><p class="lbl">Hanno votato</p><div id="vL"></div>`;
-  st.querySelectorAll('.ac[data-c]:not([disabled])').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});AU.sfx('tap');buzz(12);vVoteC(g,st,false);$('vH').textContent='Voto registrato. Puoi cambiarlo finché c\u2019è tempo.'});
+  st.innerHTML=roomHTML(g,{room:'small'})+`<p class="big">${head}</p><p class="sub">${sub}</p>
+  <div class="anon">${g.cards.map((c,i)=>`<button class="ac bubble" style="opacity:1;animation:none" data-c="${c.id}" ${c.id===mine?'disabled':''}><span class="let">${LET[i]}</span><span class="col"><span class="txt">${esc(c.text)}</span><span class="vf" data-vf="${c.id}"></span></span>${c.id===mine?'<span class="mine-tag">la tua</span>':''}</button>`).join('')}</div>
+  <p class="vhint" id="vH"></p>`;
+  st.querySelectorAll('.ac[data-c]:not([disabled])').forEach(b=>b.onclick=()=>{S.myVote[g.round]=b.dataset.c;S.relay.set({vote:{g:g.gid,r:g.round,c:b.dataset.c}});AU.sfx('tap');buzz(12);st.querySelectorAll('.ac[data-c]').forEach(x=>x.classList.toggle('sel',x===b));$('vH').textContent='Voto registrato. Puoi cambiarlo finché c\u2019è tempo.'});
  }
- st.querySelectorAll('.ac[data-c]').forEach(x=>x.classList.toggle('sel',x.dataset.c===(S.myVote[g.round]||sel)));
- $('vL').innerHTML=lightsHTML({players:insideC(g)},g.voted||[]);
+ st.querySelectorAll('.ac[data-c]').forEach(x=>x.classList.toggle('sel',x.dataset.c===S.myVote[g.round]));
+ const vm=g.vmap||{};
+ st.querySelectorAll('[data-vf]').forEach(el=>{const key=(vm[el.dataset.vf]||[]).join();if(el.dataset.k!==key){el.dataset.k=key;el.innerHTML=(vm[el.dataset.vf]||[]).map(pid=>faceSVG(pid)).join('')}});
+ setBubbles(st,g,g.voted||[],null);
+}
+// la porta che sbatte in faccia al cacciato
+function doorScene(isMimo,pid,title,sub){
+ const d=$('door');d.className='';$('dW').innerHTML=isMimo?`<div class="mimo-wrap">${mimoSVG()}</div>`:bustSVG(lookOf(pid),{cls:'st-wait'});
+ $('dT').innerHTML=title;$('dS').innerHTML=sub;
+ const T=(ms,f)=>setTimeout(f,ms*Math.max(.5,SPEED));
+ void d.offsetWidth;d.classList.add('on');if(isMimo){d.classList.add('mimo');AU.sfx('scream')}
+ T(150,()=>d.classList.add('walk'));
+ T(1550,()=>{d.classList.add('slam');setTimeout(()=>{AU.sfx('slam');buzz([60,30,120])},180)});
+ T(1800,()=>d.classList.add('gone'));
+ T(2100,()=>d.classList.add('txt'));
+ T(4600,()=>{d.className=''});
 }
 function vResultC(g,st,fresh){
  if(!fresh)return;const r=g.res;
- if(!r||r.skip){st.innerHTML='<p class="big">Nessuno ha risposto. Silenzio in casa.</p>';return}
- const mine=myCard(g),max=Math.max(1,...Object.values(r.counts));
- const list=`<div class="anon">${g.cards.map((c,i)=>`<div class="ac ${c.id===r.top?'top':''} ${c.id===mine?'mine':''}" style="opacity:1;animation:none"><span class="let">${LET[i]}</span><span class="txt">${esc(c.text)}</span><span class="n">${r.counts[c.id]||0}</span></div>`).join('')}</div>`;
- let head,big='';
+ if(!r||r.skip){st.innerHTML=roomHTML(g,{room:'small'})+'<p class="big">Nessuno ha risposto. Silenzio in casa.</p>';return}
+ const mine=myCard(g),vm=r.vmap||{};
+ const list=`<div class="anon">${g.cards.map((c,i)=>`<div class="ac bubble ${c.id===r.top?'top':''} ${c.id===mine?'mine':''}" style="opacity:1;animation:none"><span class="let">${LET[i]}</span><span class="col"><span class="txt">${esc(c.text)}</span><span class="vf">${(vm[c.id]||[]).map(pid=>faceSVG(pid)).join('')}</span></span><span class="n">${r.counts[c.id]||0}</span></div>`).join('')}</div>`;
+ let head;
  if(r.trial)head=r.none?'Voto di prova: nessun sospetto.':r.top?`Voto di prova: la voce più sospetta è la ${LET[g.cards.findIndex(c=>c.id===r.top)]}. Ma stanotte non esce nessuno.`:'Voto di prova: sospetti divisi. Stanotte non esce nessuno.';
- else if(r.banned&&r.banned.mimo){head='Era il Mimo. Fuori di casa.';big=`<div class="reveal-big mimo">${bustSVG(g.mimoLook,{cls:'st-think'})}<p class="big">Avete smascherato il Mimo.</p></div>`}
- else if(r.banned){const me=r.banned.pid===PID;head=me?'Hanno cacciato te. Eri umano.':`Era ${esc(nameOf(r.banned.pid))}. Era umano.`;big=`<div class="reveal-big">${bustSVG(lookOf(r.banned.pid),{cls:'st-wait'})}<p class="sub">${me?'Da ora guardi dalla finestra: puoi solo scommettere.':`${esc(nameOf(r.banned.pid))} resta fuori casa. Il Mimo è ancora dentro.`}</p></div>`}
+ else if(r.banned&&r.banned.mimo)head='Era il Mimo. Chiuso fuori.';
+ else if(r.banned)head=r.banned.pid===PID?'Hanno cacciato te. Eri umano.':`Era ${esc(nameOf(r.banned.pid))}. Era umano.`;
  else head=r.none?'Nessuno ha votato. Il Mimo ringrazia.':'Parità: stanotte non esce nessuno.';
  const d=r.delta[PID];
- st.innerHTML=`<p class="big">${head}</p>${big}${list}<p class="sub">${d?`Il tuo voto: ${d>0?'+':''}${d}.`:''}${r.src==='bank'?' Il Mimo stavolta ha improvvisato.':''}</p>`;
- if(r.banned)AU.sfx(r.banned.mimo?'mimo':'end');else AU.sfx('card');buzz(r.banned?[40,40,80]:15);
+ st.innerHTML=roomHTML(g,{room:'small'})+`<p class="big">${head}</p>${list}<p class="sub">${d?`Il tuo voto: ${d>0?'+':''}${d}.`:''}${r.src==='bank'?' Il Mimo stavolta ha improvvisato.':''}</p>`;
+ if(r.banned){
+  if(r.banned.mimo)doorScene(true,null,'Era il Mimo.','La porta è chiusa. Per stanotte.');
+  else{const me=r.banned.pid===PID;doorScene(false,r.banned.pid,me?'Fuori. Eri umano.':`${esc(nameOf(r.banned.pid))} era umano.`,me?'Da ora guardi dalla finestra e scommetti.':'Il Mimo è ancora in casa.')}
+ }else{AU.sfx('card');buzz(15)}
 }
 function vEndC(g,st,fresh){
- if(!fresh)return;const win=g.winner==='mimo';AU.heart(false);AU.sfx(win?'mimo':'real');
+ if(!fresh)return;const win=g.winner==='mimo';AU.heart(false);AU.sfx(win?'scream':'real');
  const rank=g.players.slice().sort((a,b)=>(g.scores[b.pid]||0)-(g.scores[a.pid]||0));
  const outSet=new Set(g.out);
  const diary=(g.log||[]).map(r=>`<div><p class="q">Round ${r.r} · ${esc(r.q)}</p>${r.cards.map(c=>`<div class="a ${c.pid==='mimo'?'mimo':''}"><b>${esc(nameOrMimo(c.pid))}</b><span>${esc(c.text)}</span></div>`).join('')}</div>`).join('');
- st.innerHTML=`<div class="reveal-big ${win?'':'mimo'}">${bustSVG(g.mimoLook,{cls:win?'st-think':''})}</div>
+ st.innerHTML=roomHTML(g,{end:true,taken:win,room:win?'':''})+`
  <h2>${win?'Il Mimo è entrato in casa.':'Il Mimo è rimasto fuori.'}</h2>
- <p class="sub">${win?'Nessuno l\u2019ha riconosciuto. Adesso vive con voi.':`Smascherato al round ${g.round}.`}</p>
- <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid,win&&!outSet.has(p.pid)?'mimo-won':'')}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}${outSet.has(p.pid)?' <span class="tag me">fuori</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
+ <p class="sub">${win?'Nessuno l\u2019ha riconosciuto. Uno alla volta, avete tutti la sua faccia.':`Smascherato al round ${g.round}. Ecco chi ha scritto cosa.`}</p>
+ <ul class="rank">${rank.map((p,i)=>`<li>${faceSVG(p.pid)}<span style="flex:1">${i+1}. ${esc(p.name)}${p.bot?' <span class="tag bot">bot</span>':''}${outSet.has(p.pid)?' <span class="tag me">fuori</span>':''}</span><span class="pts">${g.scores[p.pid]||0}</span></li>`).join('')}</ul>
  <p class="lbl">Chi ha scritto cosa</p><div class="diary">${diary}</div>
  ${S.host?'<button class="btn" id="eL">Torna in lobby</button>':'<p class="wait">L\u2019host può riportarvi in lobby.</p>'}`;
  if(S.host)$('eL').onclick=backToLobby;
